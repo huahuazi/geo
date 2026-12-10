@@ -208,7 +208,7 @@ function setLang(l){localStorage.setItem('ulang',l);location.reload()}
 const UI_D={en:{
 '生成式引擎优化平台':'Generative Engine Optimization','当前品牌':'CURRENT BRAND','切换 ▾':'Switch ▾',
 '现状 · 我在 AI 里什么样':'STATUS · HOW AI SEES ME','总览':'Overview','引擎表现':'Engines','竞品对比':'Competitors','问题库':'Questions',
-'诊断 · 为什么是这样':'DIAGNOSIS · WHY','站点体检':'Site Audit','差距诊断':'Gap Diagnosis','阵地地图':'Channel Map','品牌事实库':'Brand Facts',
+'诊断 · 为什么是这样':'DIAGNOSIS · WHY','站点体检':'Site Audit','差距诊断':'Gap Diagnosis','阵地地图':'Channel Map','品牌事实库':'Brand Facts','AI 抓取':'AI Crawls','调用记录':'Call log','逐题战绩':'Per-question','失守题':'Lost questions',
 '提升 · 该做什么':'ACTION · WHAT TO DO','行动计划':'Action Plan','内容工作台':'Workbench','部署资产':'Assets',
 '成效 · 做了有没有用':'RESULTS · DID IT WORK','效果验收':'Verification','报告与交付':'Reports & Delivery','账号':'ACCOUNT','设置':'Settings',
 '采样为手动触发或由 schedule 驱动':'Sampling is manual or schedule-driven','▶ 跑完整一期':'▶ Run full cycle',
@@ -217,7 +217,7 @@ const UI_D={en:{
 '去配置':'Configure','去配置 Key →':'Configure keys →','知道了':'Got it','重试':'Retry','删':'Del','停止任务':'Stop job','自动验收':'Auto-verify',
 '切换品牌':'Switch brand','+ 接入新品牌':'+ Add brand','编辑当前品牌配置':'Edit brand config','导出 CSV':'Export CSV',
 '现状 · 总览':'STATUS · OVERVIEW','现状 · 引擎表现':'STATUS · ENGINES','现状 · 竞品对比':'STATUS · COMPETITORS','现状 · 问题库':'STATUS · QUESTIONS',
-'诊断 · 站点体检':'DIAGNOSIS · SITE AUDIT','诊断 · 差距诊断':'DIAGNOSIS · GAPS','诊断 · 阵地地图':'DIAGNOSIS · CHANNEL MAP','诊断 · 品牌事实库':'DIAGNOSIS · BRAND FACTS',
+'诊断 · 站点体检':'DIAGNOSIS · SITE AUDIT','诊断 · 差距诊断':'DIAGNOSIS · GAPS','诊断 · 阵地地图':'DIAGNOSIS · CHANNEL MAP','诊断 · 品牌事实库':'DIAGNOSIS · BRAND FACTS','AI 抓取':'AI Crawls',
 '提升 · 行动计划':'ACTION · PLAN','提升 · 部署资产':'ACTION · ASSETS','成效 · 效果验收':'RESULTS · VERIFICATION','接入引导':'ONBOARDING',
 '引擎之间的差距，是各自偏好信源的差距':'Engine gaps are source-preference gaps',
 '看每个引擎在引用谁——那就是你要去建设的阵地清单。API 采样与网页端结果口径不同，行内已标注是否联网。':'See what each engine cites — that is your build list. API and web-app results differ; search status is labeled per row.',
@@ -274,7 +274,7 @@ const UI_D={en:{
 },ja:{
 '生成式引擎优化平台':'生成エンジン最適化プラットフォーム','当前品牌':'現在のブランド','切换 ▾':'切替 ▾',
 '现状 · 我在 AI 里什么样':'現状 · AI にどう見えているか','总览':'概要','引擎表现':'エンジン','竞品对比':'競合比較','问题库':'質問バンク',
-'诊断 · 为什么是这样':'診断 · なぜそうなのか','站点体检':'サイト監査','差距诊断':'ギャップ診断','阵地地图':'チャネルマップ','品牌事实库':'ブランドファクト',
+'诊断 · 为什么是这样':'診断 · なぜそうなのか','站点体检':'サイト監査','差距诊断':'ギャップ診断','阵地地图':'チャネルマップ','品牌事实库':'ブランドファクト','AI 抓取':'AI クロール','调用记录':'呼び出し履歴','逐题战绩':'質問別成績','失守题':'失った質問',
 '提升 · 该做什么':'実行 · 何をすべきか','行动计划':'アクションプラン','内容工作台':'ワークベンチ','部署资产':'デプロイ資産',
 '成效 · 做了有没有用':'成果 · 効果はあったか','效果验收':'効果検証','报告与交付':'レポートと納品','账号':'アカウント','设置':'設定',
 '采样为手动触发或由 schedule 驱动':'サンプリングは手動または schedule 駆動','▶ 跑完整一期':'▶ フルサイクル実行',
@@ -282,7 +282,7 @@ const UI_D={en:{
 '写内容':'執筆','生成':'生成','复制':'コピー','保存修改':'変更を保存','返回设置':'設定へ戻る','去设置':'設定へ','去配置':'設定する','去配置 Key →':'キー設定へ →',
 '知道了':'OK','重试':'再試行','删':'削除','停止任务':'ジョブ停止','自动验收':'自動検証','切换品牌':'ブランド切替','+ 接入新品牌':'+ ブランド追加','编辑当前品牌配置':'ブランド設定を編集','导出 CSV':'CSV 出力',
 '现状 · 总览':'現状 · 概要','现状 · 引擎表现':'現状 · エンジン','现状 · 竞品对比':'現状 · 競合','现状 · 问题库':'現状 · 質問',
-'诊断 · 站点体检':'診断 · サイト監査','诊断 · 差距诊断':'診断 · ギャップ','诊断 · 阵地地图':'診断 · チャネル','诊断 · 品牌事实库':'診断 · ファクト',
+'诊断 · 站点体检':'診断 · サイト監査','诊断 · 差距诊断':'診断 · ギャップ','诊断 · 阵地地图':'診断 · チャネル','诊断 · 品牌事实库':'診断 · ファクト','AI 抓取':'AI クロール',
 '提升 · 行动计划':'実行 · プラン','提升 · 部署资产':'実行 · 資産','成效 · 效果验收':'成果 · 検証','接入引导':'オンボーディング',
 '引擎之间的差距，是各自偏好信源的差距':'エンジン間の差は、参照ソースの好みの差',
 '看每个引擎在引用谁——那就是你要去建设的阵地清单。API 采样与网页端结果口径不同，行内已标注是否联网。':'各エンジンの引用元を見る——それが構築すべきチャネルリスト。API とウェブ版で結果は異なり、検索有無は行内に表示。',
@@ -1027,11 +1027,11 @@ if(ULANG==='ja')document.title='GeoLook · 生成エンジン最適化プラッ�
 
 /* ===================== 导航 ===================== */
 const NAV=[
- {t:'现状 · 我在 AI 里什么样',items:[['overview','总览'],['engines','引擎表现'],['competitors','竞品对比'],['questions','问题库'],['samples','样本库']]},
- {t:'诊断 · 为什么是这样',items:[['siteaudit','站点体检'],['gaps','差距诊断'],['channels','阵地地图'],['facts','品牌事实库']]},
+ {t:'现状 · 我在 AI 里什么样',items:[['overview','总览'],['engines','引擎表现'],['competitors','竞品对比'],['questions','问题库'],['board','逐题战绩'],['samples','样本库']]},
+ {t:'诊断 · 为什么是这样',items:[['siteaudit','站点体检'],['gaps','差距诊断'],['channels','阵地地图'],['facts','品牌事实库'],['ailogs','AI 抓取']]},
  {t:'提升 · 该做什么',items:[['plan','行动计划'],['workbench','内容工作台'],['assets','部署资产']]},
  {t:'成效 · 做了有没有用',items:[['verify','效果验收'],['report','报告与交付']]},
- {t:'账号',items:[['settings','设置'],['publishing','发布渠道']]},
+ {t:'账号',items:[['settings','设置'],['publishing','发布渠道'],['calls','调用记录']]},
 ];
 function badge(k){
   if(!D||!D.analytics)return'';
@@ -1161,6 +1161,17 @@ function vOverview(){
         <div style="font-size:11px;color:var(--t600);line-height:1.4">${n}</div></div>`).join('')}
     </div>
 
+    ${(()=>{const ev=D.analytics&&D.analytics.evidence;if(!ev)return '';
+      return `<div class="card elev" style="padding:14px 18px;margin-top:14px">
+      <div class="row" style="justify-content:space-between;align-items:baseline;gap:12px">
+        <div><span style="font-size:14px;font-weight:500">证据强度</span>
+          <span class="tag ${ev.level==='强'?'pill-good':ev.level==='中'?'tag-neutral':'pill-warn'}" style="margin-left:6px">${esc(ev.level)}</span></div>
+        <span class="muted" style="font-size:11px">${esc(ev.note||'')}</span></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+        ${(ev.checks||[]).map(c=>`<span class="tag ${c.status==='ok'?'tag-outline':c.status==='warn'?'tag-neutral':'pill-warn'}"
+          style="font-size:10.5px" title="${esc(c.label)}">${esc(c.label)} ${esc(c.detail)}</span>`).join('')}
+      </div></div>`})()}
+
     <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-top:14px">
       <div class="card elev" style="padding:18px">
         <div style="display:flex;justify-content:space-between;align-items:baseline">
@@ -1238,6 +1249,7 @@ async function vEngines(){
     <div class="tbl"><table class="table" style="margin-top:22px"><thead><tr>
       <th style="width:140px">引擎</th><th style="width:70px">样本</th><th style="width:90px">提及率</th>
       <th style="width:90px">提及位次</th><th style="width:120px">引用份额</th>
+      <th style="width:86px" title="GEU：答案对读者还有没有用（0-100，规则打分）。只考核提及率会诱导堆品牌名，这一列是护栏">有用性</th>
       <th style="width:220px">它实际在引用</th><th>结论</th></tr></thead><tbody>
       ${engs.map(x=>`<tr style="cursor:pointer" onclick="ST.engSel=${esc(JSON.stringify(x.platform))};render()">
         <td><span style="font-size:14px;${x.platform===sel?'color:var(--a300)':''}">${esc(x.label)}</span>
@@ -1246,14 +1258,17 @@ async function vEngines(){
         <td><span class="tag ${(x.mention||0)>0?'pill-good':'pill-warn'}">${pct(x.mention)}</span></td>
         <td style="font-size:13px;color:var(--t400)">${x.pos_median==null?'—':x.pos_median}</td>
         <td style="font-size:13px;color:var(--t400)">${pct(x.cite_share)}<span class="muted" style="font-size:10.5px"> ${x.cite_counts[0]}/${x.cite_counts[1]}</span></td>
-        <td style="font-size:12.5px;color:var(--t500)">${esc((x.top_sources||[]).join(' / ')||'—')}</td>
-        <td style="font-size:12.5px;color:var(--t400)">${x.neg_n?`<span class="tag tag-accent" title="有样本在品牌附近命中负面线索词，到样本回放人工复核" style="cursor:help">疑似负面 ${x.neg_n}</span> `:''}${esc(x.verdict)}</td></tr>`).join('')}
+        <td>${x.utility&&x.utility.avg!=null?`<span class="tag ${x.utility.avg>=65?'pill-good':x.utility.avg>=40?'tag-neutral':'pill-warn'}" title="GEU ${x.utility.avg}：低分占比 ${Math.round((x.utility.low_share||0)*100)}%，样本 ${x.utility.n}">${Math.round(x.utility.avg)}</span>`:'<span class="muted">—</span>'}</td>
+        <td style="font-size:12.5px;color:var(--t500)">${esc((x.top_sources||[]).join(' / ')||'—')}
+          ${x.cite_classes?`<div style="font-size:10.5px;color:var(--t600);margin-top:2px">${Object.entries(x.cite_classes).slice(0,3).map(([k,v])=>`${esc(k)} ${Math.round((v.share||0)*100)}%`).join(' · ')}</div>`:''}</td>
+        <td style="font-size:12.5px;color:var(--t400)">${(x.sentiment&&x.sentiment.neg_share>0)?`<span class="tag tag-accent" title="${esc((x.sentiment.worst||{}).sentence||'')}" style="cursor:help">负面 ${Math.round(x.sentiment.neg_share*100)}%</span> `:''}${(x.sentiment&&x.sentiment.pos_share>0)?`<span class="tag pill-good" style="font-size:10px">正面 ${Math.round(x.sentiment.pos_share*100)}%</span> `:''}${x.neg_n?`<span class="tag tag-accent" title="有样本在品牌附近命中负面线索词，到样本回放人工复核" style="cursor:help">疑似负面 ${x.neg_n}</span> `:''}${esc(x.verdict)}</td></tr>`).join('')}
       ${manual.map(k=>`<tr style="opacity:.65">
         <td><span style="font-size:14px">${esc(k.label)}</span>
           <div style="font-size:10.5px;color:var(--t600)">${mktLabel(k.market)} · ${k.ok===false?'缺 API Key':'仅人工采样'}</div></td>
         <td style="font-size:13px;color:var(--t600)">0</td>
         <td><span class="tag tag-dim">未采样</span></td>
         <td style="color:var(--t600)">—</td><td style="color:var(--t600)">—</td>
+        <td style="color:var(--t600)">—</td>
         <td style="font-size:12.5px;color:var(--t600)">${k.ok===false?('配置 '+esc(k.env)+' 后自动采样'):'导出人工采样表逐题填写'}</td>
         <td><button class="btn btn-ghost" style="font-size:12px" onclick="${k.ok===false?`go('settings')`:`go('report')`}">${k.ok===false?'去配置':'采样表'}</button></td></tr>`).join('')}
     </tbody></table></div>
@@ -1350,9 +1365,20 @@ function vCompetitors(){
   const tab=ST.compTab||'market';
   const tb=(k,l,n)=>`<button class="tab ${tab===k?'on':''}"
       onclick="ST.compTab='${k}';render()"><span>${l}</span>${n?`<span class="cnt">${n}</span>`:''}</button>`;
+  const kws=D.analytics.keywords||[];
+  const kwCard=kws.length?`<div class="card elev" style="padding:18px;margin-top:14px">
+      <div style="font-size:14.5px;font-weight:500">你被关联到什么词</div>
+      <div style="font-size:11.5px;color:var(--t600)">在「提到你」的回答里高频、在其它回答里少见的词。×N 是共现倍数——越高说明这个词越绑定你。</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
+        ${kws.map(k=>`<span class="tag ${k.lift>=4?'tag-accent':'tag-outline'}" style="font-size:11.5px"
+          title="提及样本 ${Math.round((k.brand_share||0)*100)}% · 其他样本 ${Math.round((k.other_share||0)*100)}% · ${k.brand_n} 条">${esc(k.term)} ×${k.lift}</span>`).join('')}
+      </div>
+      <div class="muted" style="font-size:11px;margin-top:8px">若这些词和你的定位不符，说明 AI 抓错了重点——去「品牌事实库」把口径改准，比发十篇稿子有效。</div>
+    </div>`:'';
   const paneMarket=`
     ${tbl(T.cn||[],NS.cn||0,'国内市场')}${gapCard('cn','国内')}
     ${tbl(T.global||[],NS.global||0,'海外市场')}${gapCard('global','海外')}
+    ${kwCard}
     ${!flat.length?'<div class="muted" style="margin-top:22px">暂无竞品数据——先到「设置」配置竞品并跑完整一期。</div>':''}`;
   const paneBattle=`
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px">
@@ -2092,6 +2118,9 @@ function pendPubModal(){
           <div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(f.path)}">${esc(f.title)}</div>
           <div style="font-size:11px;color:var(--t600)">${esc(f.path)}${f.qids.length?' · 承接 '+f.qids.map(esc).join('/'):''}</div>
           ${pubs.map(p=>`<div style="font-size:11px;color:var(--t500)">✓ ${esc(p.platform_name)} ${esc((p.at||'').slice(0,10))} ${p.url?`<a href="${esc(p.url)}" target="_blank" style="color:var(--a300)">${esc(p.url.slice(0,40))}</a>`:''}</div>`).join('')}
+          ${(f.drafts||[]).map(p=>`<div style="font-size:11px;color:var(--t400)">◐ ${esc(p.platform_name)} 草稿 ${esc((p.at||'').slice(0,10))}
+            <button class="btn btn-ghost" style="font-size:10.5px;padding:0 6px;margin-left:4px" onclick="markPub(${esc(JSON.stringify(f.path))},${esc(JSON.stringify(p.platform))},${esc(JSON.stringify(p.platform_name))})">标记已发布</button></div>`).join('')}
+          ${(f.exported||[]).length?`<div style="font-size:11px;color:var(--t600)">· 已导出到分发包：${f.exported.map(p=>esc(p.platform_name)).join('、')}（还没发到平台）</div>`:''}
         </div>
         <button class="btn ${pubs.length?'btn-ghost':'btn-primary'}" style="flex:none;font-size:12px"
           onclick="closeModal();pubModal(${esc(JSON.stringify('content/'+f.path))})">${pubs.length?'再发布':'发布'}</button>
@@ -2099,6 +2128,13 @@ function pendPubModal(){
     </div>
     <div class="row" style="justify-content:flex-end;margin-top:12px">
       <button class="btn btn-secondary" onclick="closeModal()">关闭</button></div>`);
+}
+async function markPub(path,platform,name){
+  const url=prompt(`确认「${name}」上这篇已经对外可见？\n\n填公开链接（可留空）：`,'');
+  if(url===null)return;
+  const r=await post('/api/pubstatus/'+SLUG,{path:'content/'+path,platform,status:'published',url:(url||'').trim(),note:'人工确认发布'});
+  toast(r.ok?'已标记为已发布':'失败：'+(r.error||''),r.ok?'':'err');
+  if(r.ok){PUB=null;await load(SLUG,true);closeModal()}
 }
 async function pubModal(rel){
   // rel 缺省时取工作台当前成稿——同一个弹窗也被行动计划的「待发布清单」逐篇调用
@@ -2108,8 +2144,10 @@ async function pubModal(rel){
   }
   if(!PUB)PUB=await api('/api/publish/'+SLUG);
   const pubs=(PUB&&PUB.publishers)||[];
-  const okRecs=((PUB&&PUB.records)||[]).filter(r=>r.path===rel&&r.ok);
-  const lastOf=code=>okRecs.filter(r=>r.platform===code).slice(-1)[0];
+  const recsOf=((PUB&&PUB.records)||[]).filter(r=>r.path===rel&&r.status&&r.status!=='failed');
+  const lastOf=code=>recsOf.filter(r=>r.platform===code).slice(-1)[0];
+  const stChip=r=>{const M={published:['✓ 已发','var(--a300)'],draft:['◐ 草稿','var(--t400)'],exported:['· 已导出','var(--t600)']};
+    const [t,c]=M[r.status]||['',''];return `<span style="font-size:11px;color:${c}" title="${esc(r.note||'')}">${t} ${esc((r.at||'').slice(5,10))}</span>`};
   // 记住上次勾选的渠道组合：同一批文章通常发同一组渠道
   let sel=[];try{sel=JSON.parse(localStorage.getItem('pubSel:'+SLUG)||'[]')}catch(e){}
   modal(`<h4 style="font-size:17px">发布到渠道</h4>
@@ -2118,13 +2156,27 @@ async function pubModal(rel){
       return `<label class="row" style="padding:7px 0;box-shadow:inset 0 -1px 0 var(--line);cursor:${ok?'pointer':'default'};${ok?'':'opacity:.55'}">
       <input type="checkbox" class="pub-ch" value="${x.code}" ${ok?'':'disabled'} ${ok&&sel.includes(x.code)?'checked':''} style="accent-color:var(--accent)">
       <span style="flex:1;font-size:13px">${esc(x.name)}<span class="muted" style="font-size:11px;margin-left:6px">${esc(x.note)}</span></span>
-      ${done?`<span style="font-size:11px;color:var(--a300)" title="${esc(done.url||'')}">✓ 已发 ${esc((done.at||'').slice(5,10))}</span>`:''}
+      ${done?`<span style="font-size:11px" title="${esc(done.url||done.note||'')}">${stChip(done)}</span>`:''}
       ${ok?'':`<button class="btn btn-ghost" style="font-size:11.5px;padding:2px 8px" onclick="closeModal();go('publishing')">缺凭证 · 去配置</button>`}
     </label>`}).join('')}
+    ${(()=>{
+      const B=(PUB&&PUB.bridge)||{},list=((B.article||[]).concat(B.note||[]));
+      const wc=((B.tools||{}).wechatsync||{});
+      if(!list.length)return '';
+      return `<div style="font-size:11px;letter-spacing:.08em;color:var(--t600);margin:16px 0 4px">外挂渠道 · 图文（同步后是草稿，人工确认才发布）</div>
+      ${wc.ready?'':`<div class="muted" style="font-size:11.5px;margin:2px 0 4px">工具未就绪：${wc.installed?'缺 WECHATSYNC_TOKEN':'未安装 Wechatsync CLI'}——仍可用「导出分发包」手动发。</div>`}
+      ${list.map(c=>`<label class="row" style="padding:6px 0;box-shadow:inset 0 -1px 0 var(--line);cursor:${c.ready?'pointer':'default'};${c.ready?'':'opacity:.6'}">
+        <input type="checkbox" class="br-ch" value="${c.code}" ${c.ready?'':'disabled'} ${c.ready&&sel.includes(c.code)?'checked':''} style="accent-color:var(--accent)">
+        <span style="flex:1;font-size:12.5px">${esc(c.name)}${c.needs_images?'<span class="tag tag-dim" style="font-size:9.5px;margin-left:4px" title="发布时需要至少 1 张本地配图">需配图</span>':''}</span>
+        ${stChip(lastOf(c.code)||{status:''})}
+        <span class="muted" style="font-size:11px">${c.ready?'草稿':esc(c.blocked_by||'')}</span></label>`).join('')}`;
+    })()}
     <div id="pubprog" style="margin-top:8px"></div>
-    <div class="row" style="justify-content:flex-end;margin-top:12px">
+    <div class="row" style="justify-content:flex-end;margin-top:12px;flex-wrap:wrap;gap:6px">
       <button class="btn btn-ghost" style="margin-right:auto" onclick="closeModal();go('publishing')">渠道配置</button>
-      <button class="btn btn-secondary" onclick="closeModal()">关闭</button>
+      <button class="btn btn-ghost" onclick="closeModal()">关闭</button>
+      <button class="btn btn-ghost" title="只生成本地分发包 + 分发页，不碰任何账号" onclick="bridgeExport(${esc(JSON.stringify(rel))})">导出分发包</button>
+      <button class="btn btn-secondary" title="调 Wechatsync CLI 同步成平台草稿" onclick="bridgePush(${esc(JSON.stringify(rel))})">同步为草稿</button>
       <button class="btn btn-primary" onclick="doPublishSel(${esc(JSON.stringify(rel))})">发布到已选渠道</button></div>`);
 }
 async function doPublishSel(rel){
@@ -2311,6 +2363,353 @@ async function importSheet(name){
   if(r.ok){closeModal();load(SLUG,true)}
 }
 
+/* ===================== AI 抓取（日志归因） ===================== */
+let AILOG=null;
+async function vAiLogs(){
+  if(!AILOG)AILOG=await api('/api/logs/'+SLUG);
+  const cmd=`python3 scripts/geo.py loganalyze --slug ${SLUG} --file /path/to/access.log`;
+  if(!AILOG||!AILOG.available){
+    return `<div style="padding:32px 44px 72px;max-width:980px">
+      ${head('诊断 · AI 抓取','谁真的来抓过你的站',
+        '站点体检只证明大门开着，证明不了有人进来过。抓取日志能回答三件事：哪些 AI 爬虫来过、抓了哪些页、被 WAF 拦了多少。')}
+      <div class="card elev" style="padding:20px;gap:10px;margin-top:20px">
+        <div style="font-size:14px;font-weight:500">还没有日志分析结果</div>
+        <div class="muted" style="font-size:12.5px;line-height:1.7">把服务器上的 access.log 取下来跑一遍——nginx / apache 的 combined 格式都认，纯本地解析，不上传任何日志：</div>
+        <pre style="margin:6px 0;padding:12px 14px;background:var(--a900);border-radius:8px;overflow:auto;font-size:12px;line-height:1.6">${esc(cmd)}</pre>
+        <div class="muted" style="font-size:11.5px;line-height:1.7">
+          结论怎么用：某引擎抓得勤但你没被引用 → 问题在内容可引性；某引擎一次没来且 403 占比高 → 访问层就被拦了，先查 CDN/WAF；
+          大批 404 → sitemap 或内链指向了不存在的页，抓取预算被浪费。</div>
+      </div></div>`;
+  }
+  const r=AILOG.report||{};
+  const bots=r.bots||[];
+  const blocked=bots.reduce((n,b)=>n+(b.blocked||0),0);
+  const lastDay=(r.daily||[]).slice(-1)[0];
+  const stat=(label,val,sub,color)=>`<div class="card elev" style="padding:15px;gap:3px">
+    <div style="font-size:11.5px;color:var(--t500)">${label}</div>
+    <div style="font-size:26px;font-weight:500;${color||''}">${val}<span style="font-size:12px;color:var(--t600)">${sub||''}</span></div></div>`;
+  return `<div style="padding:32px 44px 72px;max-width:1080px">
+    ${head('诊断 · AI 抓取','谁真的来抓过你的站',
+      '只统计日志里真实出现的 UA。Google 的 AI Overviews 与普通收录共用 Googlebot，无法分离；国内部分引擎未公开 UA，标 unverified 的只作线索。')}
+    <div class="muted" style="font-size:11.5px;margin-top:10px">
+      数据源：${(r.files||[]).map(esc).join('、')} · 生成于 ${esc((r.generated_at||'').slice(0,16).replace('T',' '))}</div>
+
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 6px">
+      ${stat('AI 抓取次数',r.ai_hits||0,' 次',(r.ai_hits?'color:var(--accent)':''))}
+      ${stat('识别到的爬虫',bots.length,' 个')}
+      ${stat('被拦截',blocked,' 次',(blocked?'color:var(--a300)':''))}
+      ${stat('可解析日志',(r.parsed_lines||0),' / '+(r.total_lines||0)+' 行')}
+    </div>
+    ${lastDay?`<div class="muted" style="font-size:11.5px">最近一天（${esc(lastDay.date)}）抓取 ${lastDay.hits} 次</div>`:''}
+
+    <h4 style="font-size:16px;margin:22px 0 8px">各引擎抓取情况</h4>
+    ${bots.length?`<div class="tbl"><table class="table"><thead><tr>
+      <th>爬虫</th><th style="width:70px">市场</th><th style="width:80px">次数</th><th style="width:90px">覆盖页面</th>
+      <th style="width:120px">拦截率</th><th style="width:100px">首见</th><th style="width:90px">证据</th></tr></thead><tbody>
+      ${bots.map(b=>`<tr>
+        <td><span style="font-size:13px">${esc(b.name)}</span>
+          ${b.note?`<div class="muted" style="font-size:11px;margin-top:1px">${esc(b.note)}</div>`:''}</td>
+        <td style="font-size:12px;color:var(--t500)">${b.market==='cn'?'国内':'海外'}</td>
+        <td style="font-size:13px">${b.hits}</td>
+        <td style="font-size:12.5px;color:var(--t400)">${b.unique_paths}</td>
+        <td><span style="font-size:12px;color:${b.block_rate>0.2?'var(--a300)':'var(--t400)'}">${Math.round((b.block_rate||0)*100)}%</span>
+          <div style="height:3px;border-radius:2px;background:var(--a900);margin-top:4px">
+            <div style="height:3px;border-radius:2px;width:${Math.min(100,Math.round((b.block_rate||0)*100))}%;background:var(--accent)"></div></div></td>
+        <td style="font-size:12px;color:var(--t500)">${esc((b.first_seen||'').slice(0,10))}</td>
+        <td>${b.evidence==='documented'?'<span class="tag tag-outline" style="font-size:10px">官方</span>'
+          :b.evidence==='vendor'?'<span class="tag tag-dim" style="font-size:10px">厂商</span>'
+          :'<span class="tag tag-dim" style="font-size:10px" title="社区观察，可能有误">待核</span>'}</td></tr>`).join('')}
+    </tbody></table></div>`:'<div class="muted" style="font-size:12.5px">这份日志里没有匹配到已知 AI 爬虫——要么还没被抓，要么 UA 不在表里（见下方未识别）。</div>'}
+
+    ${(()=>{
+      const c=AILOG.coverage;
+      const h=`<h4 style="font-size:16px;margin:22px 0 8px">页面覆盖
+        <span style="font-size:11.5px;color:var(--t600);font-weight:400"> · 该抓的页，AI 到底来没来</span></h4>`;
+      if(!c||!c.ok){
+        return h+`<div class="card elev" style="padding:16px 18px"><div class="muted" style="font-size:12.5px">
+          ${esc((c&&c.error)||'需要体检结果 + 日志分析才能比对')}</div></div>`;
+      }
+      const pctv=Math.round((c.crawl_coverage||0)*100);
+      return h+`<div class="card elev" style="padding:14px 18px;gap:8px">
+        <div class="row" style="gap:10px;flex-wrap:wrap">
+          <span style="font-size:13px">已抓 <b>${c.crawled_pages}</b> / ${c.total_pages} 页</span>
+          <span class="tag ${pctv>=70?'pill-good':pctv>=40?'tag-neutral':'pill-warn'}">覆盖 ${pctv}%</span>
+          ${c.never_pages?`<span class="tag tag-dim">从未被抓 ${c.never_pages} 页</span>`:''}
+          <span class="muted" style="font-size:11px">日志：${esc(c.log_file||'')}</span>
+        </div>
+        ${c.never&&c.never.length?`
+        <div style="font-size:11px;letter-spacing:.08em;color:var(--t600);margin-top:6px">从未被抓（按页面分数降序，先修最上面几页）</div>
+        <div class="tbl" style="margin-top:4px"><table class="table"><thead><tr>
+          <th style="width:70px">分数</th><th style="width:50px">等级</th><th>页面</th></tr></thead><tbody>
+          ${c.never.slice(0,12).map(x=>`<tr>
+            <td style="font-size:12.5px">${x.score==null?'—':x.score}</td>
+            <td><span class="tag ${x.grade==='A'?'pill-good':x.grade==='D'?'pill-warn':'tag-neutral'}" style="font-size:10px">${esc(x.grade||'-')}</span></td>
+            <td style="font-size:12px;word-break:break-all">${esc(x.path)}<div class="muted" style="font-size:10.5px">${esc(x.title||'')}</div></td></tr>`).join('')}
+        </tbody></table></div>
+        <div class="muted" style="font-size:11px">没被抓不等于不重要——恰恰相反，高分页没人来，说明入口（内链/sitemap/robots）有问题。</div>`:`
+        <div class="muted" style="font-size:12px">${c.blocked_pages?'没有「完全没来过」的页面。':'全部页面都被抓过至少一次。'}</div>`}
+        ${c.blocked&&c.blocked.length?`
+        <div style="font-size:11px;letter-spacing:.08em;color:var(--accent);margin-top:8px">来访但一次都没进去（被 WAF/CDN 拦了，优先修这条）</div>
+        ${c.blocked.slice(0,10).map(x=>`<div class="row" style="padding:3px 0;box-shadow:inset 0 -1px 0 var(--line)">
+          <span style="flex:1;font-size:11.5px;word-break:break-all">${esc(x.path)}</span>
+          <span class="tag pill-warn" style="font-size:10px">${Object.entries(x.status||{}).map(([k,v])=>esc(k)+'×'+v).join(' ')}</span>
+        </div>`).join('')}`:''}
+        ${c.orphan&&c.orphan.length?`
+        <div style="font-size:11px;letter-spacing:.08em;color:var(--t600);margin-top:8px">日志里有、站点清单没有（死链或旧页面，白费抓取预算）</div>
+        ${c.orphan.slice(0,8).map(x=>`<div class="row" style="padding:3px 0"><span style="flex:1;font-size:11.5px;word-break:break-all">${esc(x.path)}</span><span class="muted" style="font-size:11px">${x.hits} 次</span></div>`).join('')}`:''}
+      </div>`;
+    })()}
+
+    ${(r.unrecognized||[]).length?`<h4 style="font-size:16px;margin:22px 0 8px">未识别爬虫 UA
+      <span style="font-size:11.5px;color:var(--t600);font-weight:400"> · 新引擎往往先出现在这里</span></h4>
+    <div class="card elev" style="padding:8px 18px">
+      ${r.unrecognized.map(u=>`<div class="row" style="padding:7px 0;box-shadow:inset 0 -1px 0 var(--line)">
+        <span style="flex:1;font-size:11.5px;color:var(--t400);word-break:break-all">${esc(u.ua)}</span>
+        <span style="font-size:12px;color:var(--t500)">${u.hits} 次</span></div>`).join('')}
+    </div>`:''}
+
+    ${(r.daily||[]).length?`<h4 style="font-size:16px;margin:22px 0 8px">逐日抓取量</h4>
+    <div class="tbl"><table class="table"><thead><tr><th style="width:120px">日期</th><th style="width:90px">抓取次数</th><th>主要爬虫</th></tr></thead><tbody>
+      ${r.daily.slice(-14).map(d=>`<tr><td style="font-size:12px;color:var(--t500)">${esc(d.date)}</td>
+        <td style="font-size:13px">${d.hits}</td>
+        <td style="font-size:12px;color:var(--t400)">${Object.entries(d.by_bot).slice(0,4).map(([k,v])=>esc(k)+'×'+v).join('、')}</td></tr>`).join('')}
+    </tbody></table></div>`:''}
+
+    <div class="muted" style="font-size:11.5px;margin-top:16px;line-height:1.8">${esc(r.note||'')}</div>
+  </div>`;
+}
+
+/* ===================== 逐题战绩 ===================== */
+function vBoard(){
+  const b=(D.analytics&&D.analytics.question_board)||[];
+  if(!b.length){
+    return `<div style="padding:32px 44px 72px;max-width:1080px">
+      ${head('现状 · 逐题战绩','每一道题，谁被提到、排第几',
+        '引擎维度回答「哪个 AI 认识你」，竞品维度回答「谁在抢你」——这一页回答「哪道题丢了、丢给谁、丢在第几名」。')}
+      <div class="card elev" style="padding:20px;margin-top:18px">
+        <div style="font-size:14px;font-weight:500">还没有采样数据</div>
+        <div class="muted" style="font-size:12.5px;margin-top:4px">先跑一期采样（设置 → 运行任务 → 采样），逐题战绩才会有内容。</div>
+      </div></div>`;
+  }
+  const lost=b.filter(x=>x.lost).length;
+  const mine=b.filter(x=>((x.brand||{}).rate||0)>0);
+  const ranks=mine.map(x=>(x.brand||{}).rank_median).filter(v=>v!=null);
+  const avgRank=ranks.length?Math.round(ranks.reduce((a,c)=>a+c,0)/ranks.length):null;
+  const stat=(label,val,sub,color)=>`<div class="card elev" style="padding:15px;gap:3px">
+    <div style="font-size:11.5px;color:var(--t500)">${label}</div>
+    <div style="font-size:26px;font-weight:500;${color||''}">${val}<span style="font-size:12px;color:var(--t600)">${sub||''}</span></div></div>`;
+  const ser=(D.analytics&&D.analytics.question_series)||{};
+  const qids=Object.keys(ser).sort((a,c)=>(ser[c].points||[]).length-(ser[a].points||[]).length);
+  const qid=ST.boardQid&&ser[ST.boardQid]?ST.boardQid:(qids[0]||'');
+  const series=qid?ser[qid]:null;
+  const rankChart=(x)=>{
+    if(!x||!x.points||!x.points.length)return `<div class="muted" style="font-size:12.5px;padding:18px 0">这题还没有采样记录。</div>`;
+    const pts=x.points.map(p=>p.rank_median).filter(v=>v!=null);
+    if(x.points.length<2)return `<div class="muted" style="font-size:12.5px;padding:18px 0;line-height:1.8">
+      目前只有 <b>${x.points.length}</b> 期数据（${esc(x.points[0].date)}），至少两期才能连线。<br>
+      每周跑一次采样就会自动累加：设置 → 周期复跑，或手动 <code>geo.py sample --slug ${esc(SLUG)}</code>。</div>`;
+    if(!pts.length)return `<div class="muted" style="font-size:12.5px;padding:18px 0">这几期里我方一次都没被提到，没有位次可画；先看提及率。</div>`;
+    const n=x.points.length, W=640, H=190, P={l:40,r:16,t:16,b:28};
+    const maxR=Math.max(3,...pts), minR=1;
+    const xs=i=>P.l+(W-P.l-P.r)*(n===1?0.5:i/(n-1));
+    const ys=v=>P.t+(H-P.t-P.b)*((Math.min(v,maxR)-minR)/(maxR-minR||1));
+    const segs=[]; let cur=[];
+    x.points.forEach((p,i)=>{ if(p.rank_median==null){ if(cur.length)segs.push(cur); cur=[]; }
+      else { cur.push([xs(i),ys(p.rank_median)]); } });
+    if(cur.length)segs.push(cur);
+    const lines=[];
+    for(let r=1;r<=maxR;r++){ const y=ys(r);
+      lines.push(`<line x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}" stroke="#3f424d" stroke-width="1" ${r>1?'stroke-dasharray="3 4"':''}></line>`);
+      lines.push(`<text x="${P.l-10}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#7c8095">${r}</text>`);
+    }
+    const paths=segs.map(seg=>`<path d="${seg.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="#9184d9" stroke-width="2.5" stroke-linejoin="round"></path>`).join('');
+    const dots=x.points.map((p,i)=>p.rank_median==null
+      ? `<circle cx="${xs(i)}" cy="${(H-P.b).toFixed(1)}" r="3" fill="none" stroke="#7c8095" stroke-width="1.5"></circle>`
+      : `<circle cx="${xs(i)}" cy="${ys(p.rank_median).toFixed(1)}" r="4" fill="#9184d9"></circle>
+         <text x="${xs(i)}" y="${(ys(p.rank_median)-10).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#a9aec4">${p.rank_median}</text>`).join('');
+    const bars=x.points.map((p,i)=>{ const h=Math.round((p.rate||0)*34);
+      return `<rect x="${(xs(i)-9).toFixed(1)}" y="${(H-P.b-h).toFixed(1)}" width="18" height="${h}" rx="2" fill="#9184d9" opacity="0.22"></rect>` }).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:190px" preserveAspectRatio="none">
+      ${lines.join('')}${bars}${paths}${dots}
+      ${x.points.map((p,i)=>`<text x="${xs(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10.5" fill="#7c8095">${esc(p.date.slice(5))}</text>`).join('')}
+    </svg>
+    <div class="row" style="justify-content:space-between;font-size:10.5px;color:var(--t600)">
+      <span>实线=我方位次（越靠上越好）· 空心圈=该期未被提及 · 淡柱=提及率</span>
+      <span>${x.rank_first&&x.rank_last?`第 ${x.rank_first} → 第 ${x.rank_last}${x.delta>0?` · 上升 ${x.delta} 位`:x.delta<0?` · 下降 ${Math.abs(x.delta)} 位`:' · 持平'}`:''}</span>
+    </div>`;
+  };
+  return `<div style="padding:32px 44px 72px;max-width:1180px">
+    ${head('现状 · 逐题战绩','每一道题，谁被提到、排第几',
+      '点任意一行看完整榜单：我方与全部竞品在这题的提及率、平均位次，以及每个引擎的命中情况。失守题排在最前面。')}
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 6px">
+      ${stat('失守题',lost,' / '+b.length,(lost?'color:var(--accent)':''))}
+      ${stat('空位题',b.filter(x=>x.state==='blank').length,' 题','color:var(--a300)')}
+      ${stat('我方有提及',mine.length,' 题')}
+      ${stat('平均位次',avgRank==null?'—':avgRank,' 位',(avgRank&&avgRank<=3?'color:var(--a300)':''))}
+    </div>
+
+    <div class="card elev" style="padding:18px;margin-top:14px">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div>
+          <div style="font-size:15px;font-weight:500">位次趋势</div>
+          <div style="font-size:11.5px;color:var(--t600)">每周一次采样 → 一期一个点。看得到「从第几到第几」以及走势。</div>
+        </div>
+        <select class="input" style="width:auto;max-width:360px" onchange="ST.boardQid=this.value;render()">
+          ${qids.map(q=>`<option value="${esc(q)}" ${q===qid?'selected':''}>${esc(q)} · ${esc((ser[q].text||'').slice(0,26))}（${(ser[q].points||[]).length} 期）</option>`).join('')}
+        </select>
+      </div>
+      <div style="margin-top:8px">${rankChart(series)}</div>
+    </div>
+
+    <div class="tbl" style="margin-top:14px"><table class="table"><thead><tr>
+      <th style="width:64px">题号</th><th>问题</th><th style="width:76px">状态</th>
+      <th style="width:110px">我方提及</th><th style="width:80px">我方位次</th>
+      <th style="width:230px">该题领先的竞品</th><th style="width:150px">平台命中</th></tr></thead><tbody>
+      ${b.map(x=>{const me=x.brand||{};const rate=me.rate||0;
+        const hitPlats=x.platforms.filter(p=>p.mentioned>0).length;
+        return `<tr style="cursor:pointer" onclick="boardModal(${esc(JSON.stringify(x.id))})">
+        <td style="font-size:12px;color:var(--t500)">${esc(x.id)}</td>
+        <td style="font-size:13px">${esc(x.text)}
+          ${x.lost?`<span class="tag pill-warn" style="font-size:10px;margin-left:4px">丢给 ${esc(x.lost_to)}</span>`:''}</td>
+        <td>${({lost:'<span class="tag pill-warn" style="font-size:10px">失守</span>',
+                  blank:'<span class="tag tag-dim" style="font-size:10px">空位</span>',
+                  owned:'<span class="tag pill-good" style="font-size:10px">已有</span>',
+                  probe:'<span class="tag tag-outline" style="font-size:10px">探测</span>',
+                  none:'<span class="muted" style="font-size:10px">无样本</span>'}[x.state]||'')}</td>
+        <td><span class="tag ${rate>0.5?'pill-good':rate>0?'tag-neutral':'pill-warn'}" style="font-size:10.5px">${Math.round(rate*100)}%</span>
+          <span class="muted" style="font-size:10.5px">${me.mentioned||0}/${x.samples}</span></td>
+        <td style="font-size:13px;color:${(me.rank_median&&me.rank_median<=3)?'var(--a300)':'var(--t400)'}">${me.rank_median==null?'—':'第 '+me.rank_median}</td>
+        <td style="font-size:11.5px;color:var(--t500)">${(x.rivals||[]).slice(0,2).map(r=>`${esc(r.name)} ${Math.round((r.rate||0)*100)}% · 均位 ${r.rank_avg==null?'—':r.rank_avg}`).join('<br>')||'—'}</td>
+        <td style="font-size:11.5px;color:var(--t400)">${hitPlats}/${x.platforms.length} 个引擎</td></tr>`}).join('')}
+    </tbody></table></div>
+    <p class="muted" style="font-size:12px;margin-top:8px;line-height:1.7">
+      <b>失守</b>=我方 0 提及、但竞品被提到（题被人抢了）；<b>空位</b>=我方和竞品都没被提到（没人占，谁先做内容谁赢）；
+      <b>已有</b>=我方被提到；<b>探测</b>=问题里点了品牌名，提及率天然接近 100%，不计入失守。</p>
+  </div>`;
+}
+function boardModal(id){
+  const b=((D.analytics||{}).question_board||[]).find(x=>x.id===id);
+  if(!b)return;
+  const me=b.brand||{};
+  modal(`<h4 style="font-size:17px">${esc(b.id)} · ${esc(b.text)}</h4>
+    <p class="muted" style="font-size:12px;margin:4px 0 10px">
+      ${b.probe?'探测题（问题里点了品牌名，提及率天然接近 100%）':'无提示题'} · 样本 ${b.samples} 条
+      · 我方 ${Math.round((me.rate||0)*100)}%${me.rank_median?` · 中位第 ${me.rank_median} 位`:''}</p>
+    <div style="font-size:11px;letter-spacing:.08em;color:var(--t600)">这一题的品牌榜</div>
+    <div class="tbl" style="margin-top:4px"><table class="table"><thead><tr>
+      <th>品牌</th><th style="width:90px">提及</th><th style="width:90px">提及率</th><th style="width:90px">平均位次</th></tr></thead><tbody>
+      ${(b.board||[]).map(x=>`<tr>
+        <td style="font-size:13px;${x.is_brand?'color:var(--a300);font-weight:500':''}">${esc(x.name)}${x.is_brand?' ⭑':''}</td>
+        <td style="font-size:12.5px">${x.mentioned}/${b.samples}</td>
+        <td style="font-size:12.5px">${Math.round((x.rate||0)*100)}%</td>
+        <td style="font-size:12.5px">${x.rank_avg==null?'—':x.rank_avg}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div style="font-size:11px;letter-spacing:.08em;color:var(--t600);margin-top:14px">各引擎命中</div>
+    <div style="margin-top:4px">
+      ${b.platforms.map(p=>`<div class="row" style="padding:5px 0;box-shadow:inset 0 -1px 0 var(--line)">
+        <span style="flex:1;font-size:12.5px">${esc(p.label)}</span>
+        <span class="tag ${p.mentioned>0?'pill-good':'pill-warn'}" style="font-size:10.5px">${p.mentioned}/${p.n}</span>
+        <span class="muted" style="font-size:11px;width:70px;text-align:right">${p.rank_median?('位次 '+p.rank_median):'—'}</span>
+      </div>`).join('')}
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn btn-secondary" onclick="closeModal()">关闭</button></div>`);
+}
+
+/* ===================== 调用记录 ===================== */
+let CALLS=null;
+const REASON_LABEL={off:'关闭（最快）',low:'低',high:'高',max:'最高'};
+async function vCalls(){
+  if(!CALLS)CALLS=await api('/api/calls/'+SLUG);
+  const lvlSel=(CALLS&&CALLS.reasoning_level)||'off';
+  const lvlBox=`<div class="row" style="gap:6px;align-items:center">
+      <span class="muted" style="font-size:11.5px">推理档位</span>
+      ${['off','low','high','max'].map(l=>`<button class="btn ${lvlSel===l?'btn-primary':'btn-ghost'}"
+        style="font-size:11.5px;padding:2px 9px" onclick="setReasonLevel('${l}')">${REASON_LABEL[l]}</button>`).join('')}
+      <span class="muted" style="font-size:11px;margin-left:4px">仅 DeepSeek 通道生效</span>
+    </div>`;
+  if(!CALLS||!CALLS.ok){
+    return `<div style="padding:32px 44px 72px;max-width:1080px">
+      ${head('账号 · 调用记录','这一次到底调了谁、成了没成',
+        '数据来自 samples/*.jsonl（引擎）与 publish.json（渠道）。失败的调用也计入——引擎表现页只显示成功的，两者口径不同。')}
+      <div class="card elev" style="padding:20px;gap:8px;margin-top:18px">
+        <div style="font-size:14px;font-weight:500">还没有采样记录</div>
+        <div class="muted" style="font-size:12.5px">先跑一期：设置 → 运行任务 → 采样（或 <code>geo.py sample --slug ${esc(SLUG)}</code>）</div>
+      </div>
+      <div style="margin-top:16px">${lvlBox}</div></div>`;
+  }
+  const r=CALLS, eng=r.engines||[], ch=r.channels||[];
+  const stat=(label,val,sub,color)=>`<div class="card elev" style="padding:15px;gap:3px">
+    <div style="font-size:11.5px;color:var(--t500)">${label}</div>
+    <div style="font-size:26px;font-weight:500;${color||''}">${val}<span style="font-size:12px;color:var(--t600)">${sub||''}</span></div></div>`;
+  return `<div style="padding:32px 44px 72px;max-width:1080px">
+    ${head('账号 · 调用记录','这一次到底调了谁、成了没成',
+      '失败的调用也计入——「引擎表现」只统计成功样本，两边数字不一样是正常的。发布渠道读 publish.json，导出也算一次调用。')}
+    <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:12px">
+      <div class="muted" style="font-size:11.5px">样本文件：${(r.sample_files||[]).map(esc).join('、')}</div>
+      <div class="row" style="gap:8px">
+        ${r.sample_fail?`<button class="btn btn-secondary" style="font-size:12px" onclick="retryFailed()">重试失败样本（${r.sample_fail} 条）</button>`:''}
+        ${lvlBox}
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 6px">
+      ${stat('引擎调用',r.sample_calls,' 次')}
+      ${stat('成功',r.sample_ok,' 次',(r.sample_ok?'color:var(--a300)':''))}
+      ${stat('失败',r.sample_fail,' 次',(r.sample_fail?'color:var(--accent)':''))}
+      ${stat('通过率',Math.round((r.pass_rate||0)*100),' %')}
+    </div>
+
+    <h4 style="font-size:16px;margin:22px 0 8px">引擎调用</h4>
+    <div class="tbl"><table class="table"><thead><tr>
+      <th>引擎</th><th style="width:64px">调用</th><th style="width:64px">成功</th><th style="width:64px">失败</th>
+      <th style="width:64px">联网</th><th style="width:88px">平均耗时</th><th>主要错误</th></tr></thead><tbody>
+      ${eng.map(e=>`<tr>
+        <td><span style="font-size:13px">${esc(e.label||e.code)}</span>
+          <div class="muted" style="font-size:11px">${esc(e.code)}${e.reasoning?' · 受推理档位控制':''}</div></td>
+        <td style="font-size:13px">${e.calls}</td>
+        <td style="font-size:13px;color:${e.ok?'var(--a300)':'var(--t600)'}">${e.ok}</td>
+        <td style="font-size:13px;color:${e.fail?'var(--accent)':'var(--t600)'}">${e.fail}</td>
+        <td style="font-size:12.5px;color:var(--t400)">${e.search||'—'}</td>
+        <td style="font-size:12.5px;color:var(--t400)">${e.avg_sec!=null?e.avg_sec+'s':'—'}</td>
+        <td style="font-size:11.5px;color:var(--t500);max-width:320px">
+          ${(e.top_errors||[]).map(x=>`<div title="${esc(x.error)}">${x.n}× ${esc(x.error.slice(0,80))}</div>`).join('')||'—'}</td>
+      </tr>`).join('')}
+    </tbody></table></div>
+
+    <h4 style="font-size:16px;margin:22px 0 8px">发布渠道
+      <span style="font-size:11.5px;color:var(--t600);font-weight:400"> · 导出/草稿/已发布 分开计</span></h4>
+    ${ch.length?`<div class="tbl"><table class="table"><thead><tr>
+      <th>渠道</th><th style="width:80px">记录数</th><th>状态分布</th></tr></thead><tbody>
+      ${ch.map(c=>`<tr><td style="font-size:13px">${esc(c.code)}</td>
+        <td style="font-size:13px">${c.calls}</td>
+        <td style="font-size:12px">${Object.entries(c.states).map(([k,v])=>{
+          const M={published:['已发布','tag-accent'],draft:['草稿','tag-outline'],exported:['已导出','tag-dim'],failed:['失败','tag-dim']};
+          const [lbl,cls]=M[k]||[k,'tag-dim'];
+          return `<span class="tag ${cls}" style="font-size:10.5px;margin-right:4px">${lbl}×${v}</span>`}).join('')}</td></tr>`).join('')}
+    </tbody></table></div>`:'<div class="muted" style="font-size:12.5px">还没有任何发布/导出记录——到「发布渠道」发一篇，或点「导出分发包」。</div>'}
+
+    <h4 style="font-size:16px;margin:22px 0 8px">最近任务</h4>
+    ${(r.jobs||[]).length?`<div class="tbl"><table class="table"><thead><tr>
+      <th style="width:140px">时间</th><th style="width:120px">动作</th><th style="width:90px">状态</th></tr></thead><tbody>
+      ${r.jobs.map(j=>`<tr><td style="font-size:12px;color:var(--t500)">${esc((j.started_at||'').slice(0,16).replace('T',' '))}</td>
+        <td style="font-size:12.5px">${esc(j.action||'')}</td>
+        <td><span class="tag ${j.status==='done'?'tag-accent':'tag-dim'}" style="font-size:10.5px">${esc(j.status||'')}</span></td></tr>`).join('')}
+    </tbody></table></div>`:'<div class="muted" style="font-size:12.5px">没有任务记录</div>'}
+  </div>`;
+}
+async function retryFailed(){
+  const btn=event&&event.target;if(btn){btn.disabled=true;btn.textContent='重试中…'}
+  const r=await post('/api/retry/'+SLUG,{});
+  if(r.ok){toast(`重试 ${r.attempted} 条，修复 ${r.fixed} 条${r.skipped?'，跳过 '+r.skipped+' 条（引擎不可用）':''}`);CALLS=null;await load(SLUG,true);render()}
+  else{toast('重试失败：'+(r.error||''),'err');if(btn){btn.disabled=false;btn.textContent='重试失败样本'}}
+}
+async function setReasonLevel(v){
+  const r=await post('/api/keys',{updates:{GEOLOOK_REASONING:v}});
+  toast(r.ok?'推理档位已切换为「'+(REASON_LABEL[v]||v)+'」':'失败：'+(r.error||''),r.ok?'':'err');
+  if(r.ok){CALLS=null;KEYS=null;render()}
+}
+
 /* ===================== 设置 ===================== */
 let KEYS=null,PROJECTS=null,SET_CFG=null,PUB=null,SET_HTML='',EXPD=null;
 /* ===================== 发布渠道（账号 · 独立页） ===================== */
@@ -2320,6 +2719,7 @@ async function vPublishing(){
   const recs=((PUB&&PUB.records)||[]).slice().reverse();
   const cp=D.content_pub||[];
   const pend=cp.filter(f=>!(f.published||[]).length);
+  const draftN=cp.reduce((n,f)=>n+((f.drafts||[]).length),0);
   const ready=pubs.filter(x=>!x.missing.length).length;
   return `<div style="padding:32px 44px 72px;max-width:1080px">
     ${head('账号 · 发布渠道','把成稿发到你自己的渠道',
@@ -2329,7 +2729,7 @@ async function vPublishing(){
       <div class="card elev" style="padding:15px;gap:3px"><div style="font-size:11.5px;color:var(--t500)">就绪渠道</div>
         <div style="font-size:26px;font-weight:500;${ready?'color:var(--accent)':''}">${ready}<span style="font-size:13px;color:var(--t600)"> / ${pubs.length}</span></div></div>
       <div class="card elev" style="padding:15px;gap:3px"><div style="font-size:11.5px;color:var(--t500)">成稿 / 已发布</div>
-        <div style="font-size:26px;font-weight:500">${cp.length}<span style="font-size:13px;color:var(--t600)"> / ${cp.length-pend.length} 已发</span></div></div>
+        <div style="font-size:26px;font-weight:500">${cp.length}<span style="font-size:13px;color:var(--t600)"> / ${cp.length-pend.length} 已发${draftN?` · ${draftN} 份草稿`:''}</span></div></div>
       <div class="card elev" style="padding:15px;gap:3px;cursor:pointer" onclick="pendPubModal()" title="打开待发布清单">
         <div style="font-size:11.5px;color:var(--t500)">待发布</div>
         <div style="font-size:26px;font-weight:500;color:${pend.length?'var(--a300)':'var(--text)'}">${pend.length}<span style="font-size:12px;color:var(--a300)"> 清单 →</span></div></div>
@@ -2349,21 +2749,62 @@ async function vPublishing(){
           <span style="font-size:11.5px;color:${x.missing.length?'var(--t600)':'var(--a300)'}">${x.missing.length?('缺 '+x.missing.map(esc).join('、')):'已就绪'}</span>
           <button class="btn ${x.missing.length?'btn-secondary':'btn-ghost'}" style="font-size:12px;padding:3px 10px" onclick="editPub(${i})">配置</button></div>`).join('')}
       </div>`}).join('')}
-    <div class="muted" style="font-size:11.5px;margin-top:10px;line-height:1.7">
-      为什么没有微博 / 头条号 / 小红书 / B站 / 搜狐号 / LinkedIn / Facebook / Instagram：
-      这些平台没有个人可用的官方发布 API（或需企业审核、token 频繁过期），Cookie 模拟发布违反平台条款且极易失效——
-      <b>宁可不接，不做假接入</b>。需要铺这些阵地：人工发布后到工作台「分发清单」勾掉，或用「自定义 Webhook」桥接你自己的工具。
-    </div>
+    ${(()=>{
+      const B=(PUB&&PUB.bridge)||{},tools=B.tools||{},wc=tools.wechatsync||{};
+      const list=(B.article||[]).concat(B.note||[]);
+      const vids=B.video||[];
+      const readyN=list.filter(c=>c.ready).length;
+      const rowOf=c=>`<div class="row" style="padding:9px 0;box-shadow:inset 0 -1px 0 var(--line)">
+        <span class="dot" style="background:${c.ready?'var(--a400)':'#595d6c'}"></span>
+        <span style="flex:1;font-size:13px">${esc(c.name)}
+          <span class="tag tag-outline" style="font-size:10px;margin-left:5px">${c.form==='note'?'图文笔记':'长文'}</span>
+          ${c.needs_images?'<span class="tag tag-dim" style="font-size:10px;margin-left:3px" title="发布时需要至少 1 张本地配图，成稿里用 ![](相对路径) 引用">需配图</span>':''}
+          <div class="muted" style="font-size:11.5px;margin-top:1px">${esc(c.note)}</div></span>
+        <span style="font-size:11.5px;color:${c.ready?'var(--a300)':'var(--t600)'}">${c.ready?'就绪':esc(c.blocked_by||'未就绪')}</span>
+        ${c.editor?`<a class="btn btn-ghost" style="font-size:12px;padding:3px 10px;text-decoration:none" href="${esc(c.editor)}" target="_blank" rel="noreferrer">打开后台</a>`:''}
+      </div>`;
+      return `<h4 style="font-size:16px;margin:24px 0 6px">外挂渠道 · 图文
+        <span style="font-size:11.5px;color:var(--t600);font-weight:400"> · ${readyN}/${list.length} 就绪 · 产物是草稿</span></h4>
+      <div class="card elev" style="padding:6px 18px">
+        <div class="row" style="padding:10px 0;box-shadow:inset 0 -1px 0 var(--line)">
+          <span class="dot" style="background:${wc.installed?'var(--a400)':'#595d6c'}"></span>
+          <span style="flex:1;font-size:12.5px">Wechatsync CLI
+            <div class="muted" style="font-size:11.5px;margin-top:1px">${wc.installed?'已安装':'未安装 · npm install -g @wechatsync/cli'} · ${wc.token?'Token 已配置':'缺 WECHATSYNC_TOKEN（扩展设置里开启「MCP 连接」获取）'}</div></span>
+          <button class="btn ${wc.token?'btn-ghost':'btn-secondary'}" style="font-size:12px;padding:3px 10px" onclick="bridgeToken()">${wc.token?'改 Token':'填 Token'}</button>
+        </div>
+        ${list.map(rowOf).join('')}
+        <div class="muted" style="font-size:11.5px;padding:10px 0 4px;line-height:1.7">
+          这些平台没有个人可用的官方发布 API。走 Wechatsync 扩展 + CLI：读你浏览器里已有的登录态、调平台自己的 Web 接口，
+          <b>产物一律是草稿</b>，到各自后台确认后你自己点发布。ToS 风险与失效风险由使用者承担——所以它们独立成组，不并入原生渠道，也不参与上面的「就绪渠道」计数。
+        </div>
+      </div>
+      ${vids.length?`<h4 style="font-size:16px;margin:22px 0 6px">视频渠道
+        <span style="font-size:11.5px;color:var(--t600);font-weight:400"> · 本期未接 · 没有视频素材</span></h4>
+      <div class="card elev" style="padding:6px 18px">
+        ${vids.map(c=>`<div class="row" style="padding:9px 0;box-shadow:inset 0 -1px 0 var(--line);opacity:.7">
+          <span class="dot" style="background:#595d6c"></span>
+          <span style="flex:1;font-size:13px">${esc(c.name)}
+            <div class="muted" style="font-size:11.5px;margin-top:1px">${esc(c.note)}</div></span>
+          <span style="font-size:11.5px;color:var(--t600)">未接</span></div>`).join('')}
+        <div class="muted" style="font-size:11.5px;padding:10px 0 4px;line-height:1.7">
+          视频要用 social-auto-upload 的 upload-video，但它要 mp4 成片；内容工作台目前只产 Markdown 文稿。
+          先有视频生产链路（口播稿 → 配音 → 成片），这几个渠道才接得上——现在放上去只会是个空按钮，所以宁可不接。
+        </div>
+      </div>`:''}`;
+    })()}
 
     <h4 style="font-size:16px;margin:24px 0 8px">发布记录${recs.length?`<span style="font-size:11.5px;color:var(--t600);font-weight:400"> · 共 ${recs.length} 条</span>`:''}</h4>
     ${recs.length?`<div class="tbl"><table class="table"><thead><tr>
-      <th style="width:130px">时间</th><th style="width:130px">渠道</th><th>内容</th><th style="width:70px">结果</th><th style="width:220px">落点</th></tr></thead><tbody>
-      ${recs.slice(0,50).map(r=>`<tr>
+      <th style="width:130px">时间</th><th style="width:130px">渠道</th><th>内容</th><th style="width:70px">状态</th><th style="width:220px">落点</th></tr></thead><tbody>
+      ${recs.slice(0,50).map(r=>{const st=r.status||(r.ok?'published':'failed');
+        const M={published:['已发布','tag-accent'],draft:['草稿','tag-outline'],exported:['已导出','tag-dim'],failed:['失败','tag-dim']};
+        const [lbl,cls]=M[st]||['—','tag-dim'];
+        return `<tr>
         <td style="font-size:12px;color:var(--t500)">${esc((r.at||'').slice(0,16).replace('T',' '))}</td>
-        <td style="font-size:12.5px">${esc(r.platform_name)}</td>
+        <td style="font-size:12.5px">${esc(r.platform_name)}${r.bridge?'<span class="tag tag-dim" style="font-size:9.5px;margin-left:4px">外挂</span>':''}</td>
         <td style="font-size:12.5px;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.path||'')}">${esc(r.title||r.path||'')}</td>
-        <td>${r.ok?'<span class="tag tag-accent" style="font-size:10.5px">成功</span>':`<span class="tag tag-dim" style="font-size:10.5px" title="${esc(r.error||'')}">失败</span>`}</td>
-        <td style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.url?`<a href="${esc(r.url)}" target="_blank" style="color:var(--a300)">${esc(r.url)}</a>`:`<span class="muted">${esc(r.note||r.error||'—')}</span>`}</td></tr>`).join('')}
+        <td><span class="tag ${cls}" style="font-size:10.5px" title="${esc(r.error||'')}">${lbl}</span></td>
+        <td style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.url?`<a href="${esc(r.url)}" target="_blank" style="color:var(--a300)">${esc(r.url)}</a>`:`<span class="muted">${esc(r.note||r.error||'—')}</span>`}</td></tr>`}).join('')}
     </tbody></table></div>`:'<div class="muted" style="font-size:12.5px">还没有发布记录——到「行动计划 → 成稿发布」或内容工作台发布第一篇。</div>'}
   </div>`;
 }
@@ -2408,13 +2849,16 @@ async function vSettings(){
             <span class="dot" style="background:${k.ok===true?'var(--a400)':'#3f424d'}"></span>
             <span style="flex:1;font-size:13px" title="${esc(k.note||'')}">${esc(k.label)}
               <span class="muted" style="font-size:11px;margin-left:6px">${mktLabel(k.market)}</span>
+              ${k.shared?'<span class="tag tag-dim" style="font-size:10px;margin-left:4px" title="与同市场的另一个采样通道共用同一个 API Key，填一次即可">共用 Key</span>':''}
               ${k.search?'<span class="tag tag-outline" style="font-size:10px;margin-left:4px" title="原生联网并返回引用，采样证据质量最高">优先 · 联网</span>':'<span class="muted" style="font-size:10.5px;margin-left:4px" title="API 不联网，测的是模型参数化知识里的品牌认知——同样是有效指标">可选 · 不联网</span>'}</span>
             <span style="font-size:11.5px;color:var(--t600)">${k.ok===true?'已配置'+(k.key_tail?' ····'+esc(k.key_tail):''):esc(k.env)}</span>
+            <button class="btn btn-ghost" style="font-size:12px;padding:2px 8px" onclick="openModels(${esc(JSON.stringify(k.code))})" title="拉取该平台可用模型，模型 ID 不用猜">查模型</button>
             <button class="btn ${k.ok===true?'btn-ghost':'btn-secondary'}" style="font-size:12px;padding:2px 8px" onclick="editKey(${k.i})">${k.ok===true?'修改':'配置'}</button></div>`;
           return `
           <div><div style="font-size:15px;font-weight:500">引擎与密钥</div>
             <div style="font-size:11.5px;color:var(--t600)">Key 写入项目根目录 .env，立即生效。<b>配好任意 1 个引擎就能开始采样</b>，配得越多覆盖越全。</div></div>
           <div style="font-size:12px;margin-top:2px;color:${done?'var(--t400)':'var(--a300)'}">建议配置 ${done}/${need.length} 已就绪${done?'':' —— 从「优先 · 联网」的引擎开始'}</div>
+          <div class="muted" style="font-size:11px">推理档位（DeepSeek 思考模式）在「调用记录」页切换，默认关闭以提速省费</div>
 
           <div style="font-size:11px;letter-spacing:.08em;color:var(--t600);margin-top:8px">建议配置 · 当前项目（${mktLabel(M)}）采样用</div>
           ${need.map(row).join('')}
@@ -2553,6 +2997,21 @@ async function saveCfg(){
   const r=await post('/api/config/'+SLUG,cfg);
   toast(r.ok?'已保存':'失败',r.ok?'':'err');if(r.ok){closeModal();load(SLUG,true)}
 }
+async function openModels(code){
+  const r=await api('/api/models/'+encodeURIComponent(code));
+  if(!r||!r.ok){toast('拉取失败：'+((r&&r.error)||''),'err');return}
+  const chat=(r.models||[]).filter(m=>m.chat).slice(0,40);
+  modal(`<h4 style="font-size:17px">${esc(code)} · 可用模型 ${r.count} 个</h4>
+    <p class="muted" style="font-size:12px;margin:4px 0 8px">只列对话模型（前 40 个）。把要用的 ID 填进模型覆盖项，或在 .env 里设对应的 \`*_MODEL\`。</p>
+    <div style="max-height:320px;overflow:auto">
+      ${chat.map(m=>`<div class="row" style="padding:6px 0;box-shadow:inset 0 -1px 0 var(--line)">
+        <span style="flex:1;font-size:12px;word-break:break-all">${esc(m.id)}</span>
+        <button class="btn btn-ghost" style="font-size:11px;padding:1px 6px" onclick="navigator.clipboard&&navigator.clipboard.writeText(${esc(JSON.stringify(m.id))});toast('已复制')">复制</button>
+      </div>`).join('')||'<div class="muted">没有对话模型</div>'}
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-secondary" onclick="closeModal()">关闭</button></div>`);
+}
 function editKey(i){
   const k=KEYS[i];
   modal(`<h4 style="font-size:17px">${esc(k.label)}</h4>
@@ -2579,6 +3038,56 @@ async function saveKey(i,clear){
   const r=await post('/api/keys',{updates:u});
   toast(r.ok?'已写入 .env':'失败：'+(r.error||''),r.ok?'':'err');
   if(r.ok){closeModal();KEYS=null;render()}
+}
+
+/* ===================== 外挂渠道（Wechatsync 桥接） ===================== */
+function bridgeToken(){
+  const wc=(((PUB&&PUB.bridge)||{}).tools||{}).wechatsync||{};
+  modal(`<h4 style="font-size:17px">Wechatsync Token</h4>
+    <p class="muted" style="font-size:12px;margin-top:4px;line-height:1.7">
+      Chrome 装好「文章同步助手」扩展 → 扩展设置里开启「MCP 连接」→ 复制 Token。
+      它只用于本机 CLI 与扩展通信，不经过任何第三方服务器。</p>
+    <div class="field"><label>WECHATSYNC_TOKEN${wc.token?'（已配置，留空保持不变）':''}</label>
+      <input id="wc-token" class="input" type="password" autocomplete="off" placeholder="粘贴 Token"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveBridgeToken()">保存</button></div>`);
+}
+async function saveBridgeToken(){
+  const v=$('#wc-token').value.trim();
+  if(!v){closeModal();return}
+  const r=await post('/api/keys',{updates:{WECHATSYNC_TOKEN:v}});
+  toast(r.ok?'已写入 .env':'失败：'+(r.error||''),r.ok?'':'err');
+  if(r.ok){closeModal();PUB=null;render()}
+}
+function brChecked(){return [...document.querySelectorAll('.br-ch:checked')].map(e=>e.value)}
+async function bridgeExport(rel){
+  const codes=brChecked();
+  const line=document.createElement('div');
+  line.style.cssText='font-size:12px;padding:3px 0;color:var(--t400)';
+  line.textContent='→ 正在导出分发包…';
+  const prog=$('#pubprog');if(prog)prog.appendChild(line);
+  const r=await post('/api/bridge/export/'+SLUG,
+    {files:[rel.replace(/^content\//,'')],channels:codes.length?codes:null});
+  if(r.ok){
+    line.innerHTML=`✓ 已导出 ${(r.manifest&&r.manifest.files||[]).length} 篇 → <span style="color:var(--t500)">${esc(r.dir||'')}</span>`
+      +((r.warnings||[]).length?`<div style="color:var(--a300)">注意：${r.warnings.map(esc).join('；')}</div>`:'');
+    PUB=null;
+  }else line.innerHTML=`<span style="color:var(--accent)">✗ 导出失败：${esc(r.error||'')}</span>`;
+}
+async function bridgePush(rel){
+  const codes=brChecked();
+  if(!codes.length){toast('先勾选至少一个外挂渠道（工具没就绪时用「导出分发包」）','err');return}
+  const list=((PUB&&PUB.bridge)||{});
+  const names=codes.map(c=>((list.article||[]).concat(list.note||[])).find(x=>x.code===c)?.name||c);
+  if(!confirm(`把「${rel}」同步为 ${codes.length} 个平台的草稿：${names.join('、')}\n\n产物是草稿，不会自动发布。确认？`))return;
+  const line=document.createElement('div');
+  line.style.cssText='font-size:12px;padding:3px 0;color:var(--t400)';
+  line.textContent=`→ ${names.join('、')} 同步中…`;
+  const prog=$('#pubprog');if(prog)prog.appendChild(line);
+  const r=await post('/api/bridge/push/'+SLUG,{path:rel,channels:codes});
+  if(r.ok){line.innerHTML=`✓ 已同步为草稿：${esc(names.join('、'))}——到平台后台确认后自己点发布`;PUB=null}
+  else line.innerHTML=`<span style="color:var(--accent)">✗ 同步失败：${esc((r.error||'').slice(0,300))}</span>`;
 }
 
 /* ===================== 接入引导 ===================== */
@@ -2959,7 +3468,8 @@ async function delSample(key){
 const VIEWS={overview:vOverview,engines:vEngines,competitors:vCompetitors,questions:vQuestions,
   samples:vSamples,siteaudit:vSiteAudit,assets:vAssets,
   gaps:vGaps,channels:vChannels,facts:vFacts,plan:vPlan,workbench:vWorkbench,
-  verify:vVerify,report:vReport,settings:vSettings,publishing:vPublishing,onboard:vOnboard};
+  verify:vVerify,report:vReport,settings:vSettings,publishing:vPublishing,onboard:vOnboard,
+  ailogs:vAiLogs,calls:vCalls,board:vBoard};
 async function render(){
   renderSide();
   const fn=VIEWS[R]||vOverview;

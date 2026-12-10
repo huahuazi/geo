@@ -20,6 +20,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import geolib as G
+import utility as _U
+import citeclass as _C
 
 WEIGHTS = {"mention": 30, "cite": 25, "channel": 20, "content": 15, "fact": 10}
 
@@ -181,6 +183,14 @@ def engines(slug: str, rows_latest, metrics: dict | None) -> list[dict]:
             "top_sources": list((meta.get("top_cited_domains") or {}).keys())[:4],
             "avg_ms": lat[len(lat) // 2] if lat else None,  # 中位耗时，抗超时长尾
             "neg_n": sum(1 for r in up if r["analysis"].get("negative_cues")),
+            # GEU：答案对读者还有没有用。只考核提及率会诱导「堆品牌名骗引用」，
+            # 这一列是护栏——可见性涨、有用性跌，说明内容在变垃圾。
+            "utility": _U.aggregate(rs),
+            # 引用来源按平台类型分开：份额 12% 不说明下一步做什么，分类才说明
+            "cite_classes": _C.share(
+                [d for r in up for d in ((r.get("analysis") or {}).get("cited_domains") or [])],
+                own, [c.get("site") for c in (cfg.get("competitors") or []) if c.get("site")]),
+            "sentiment": _sentiment_mix(rs, cfg),
             "brand_dist": _brand_dist(up)[:8],
             "verdict": _verdict(m,
                                 any(r["analysis"].get("own_domain_cited") for r in rs),
@@ -461,6 +471,8 @@ def build(slug: str) -> dict:
     rows_latest = _rows(files[-1]) if files else []
     mfiles = sorted((pdir / "metrics").glob("*.json")) if (pdir / "metrics").exists() else []
     metrics = G.read_json(mfiles[-1], None) if mfiles else None
+    audit = G.read_json(pdir / "audit.json", None)
+    cfg = G.load_config(slug)
 
     qs = questions(slug, rows_latest, bp)
     return {
@@ -476,8 +488,288 @@ def build(slug: str) -> dict:
         "trend": trend(slug),
         "factcheck": fc,
         "q_delta": question_delta(slug),
+        "question_board": question_board(slug, rows_latest),
+        "question_series": question_series(slug),
+        "evidence": evidence(slug, rows_latest, metrics, audit),
+        "keywords": keywords_assoc(rows_latest, cfg),
     }
 
+
+
+# ---------------------------------------------------------------- 逐题战绩
+
+def question_board(slug: str, rows_latest) -> list[dict]:
+    """每题一张战绩表：我方提没提、排第几；竞品在这题里排第几。
+
+    为什么单独做：引擎维度回答「哪个 AI 认识你」，竞品维度回答「谁在抢你」，
+    但「哪一道题丢了、丢给谁、丢在第几名」只有逐题视角能回答。
+    candidates 是按首次出现顺序排的实体列表，所以任意品牌的位次=它在列表里的下标+1。
+    """
+    cfg = G.load_config(slug)
+    brand = (cfg.get("brand") or {}).get("name", "")
+    names = [brand] + [c.get("name", "") for c in (cfg.get("competitors") or []) if c.get("name")]
+    label_of = {c.get("name"): c.get("name") for c in (cfg.get("competitors") or [])}
+    byq: dict[str, list] = {}
+    for r in rows_latest:
+        byq.setdefault(r.get("question_id"), []).append(r)
+
+    def rank_in(rec, name):
+        cands = rec.get("analysis", {}).get("candidates") or []
+        return cands.index(name) + 1 if name in cands else 0
+
+    out = []
+    for q in cfg.get("questions", []):
+        qid = q.get("id")
+        rs = byq.get(qid, [])
+        text = q.get("text", "")
+        probe = any(r.get("brand_in_question") for r in rs) or \
+            any(n and n.lower() in text.lower() for n in names)
+        # 逐平台拆解：这一题在哪几个引擎里被提到
+        plats = {}
+        for r in rs:
+            plats.setdefault(r.get("platform"), []).append(r)
+        platforms = []
+        for code, prs in plats.items():
+            hit = [r for r in prs if (r.get("analysis") or {}).get("brand_mentioned")]
+            ranks = [rank_in(r, brand) for r in hit if rank_in(r, brand)]
+            platforms.append({
+                "platform": code,
+                "label": (prs[0].get("platform_name") or code),
+                "n": len(prs), "mentioned": len(hit),
+                "rank_median": _median(ranks),
+            })
+        platforms.sort(key=lambda x: (-(x["mentioned"] / max(x["n"], 1)), x["label"]))
+
+        # 该题的品牌榜：我方 + 全部竞品，按提及率与平均位次排
+        board = []
+        for name in names:
+            hits = [r for r in rs if name in ((r.get("analysis") or {}).get("candidates") or [])]
+            ranks = [rank_in(r, name) for r in hits if rank_in(r, name)]
+            board.append({
+                "name": name, "is_brand": name == brand,
+                "mentioned": len(hits), "rate": round(len(hits) / len(rs), 2) if rs else None,
+                "rank_avg": round(sum(ranks) / len(ranks), 1) if ranks else None,
+                "rank_median": _median(ranks),
+            })
+        board.sort(key=lambda x: (-(x["rate"] or 0), x["rank_avg"] if x["rank_avg"] is not None else 99))
+        me = next((b for b in board if b["is_brand"]), None)
+        rivals = [b for b in board if not b["is_brand"] and (b["rate"] or 0) > 0]
+        # 失守题：我方 0 提及，但至少一个竞品被提到——这才是真正的「丢给谁」
+        lost = bool(rs) and not probe and (me or {}).get("rate", 0) == 0 and bool(rivals)
+        out.append({
+            "id": qid, "text": text, "group": q.get("group", ""),
+            "market": q.get("market", cfg.get("market", "cn")),
+            "probe": probe, "samples": len(rs),
+            "brand": me, "board": board[:6], "rivals": rivals[:3],
+            "platforms": platforms, "lost": lost,
+            "lost_to": rivals[0]["name"] if lost and rivals else "",
+            # 四种状态：失守（竞品在、我们不在）/ 空位（谁都没被提）/ 已有（我们被提）/ 探测
+            # 「空位」不是坏消息——没人被推荐时，谁先占住谁就赢，这是机会题
+            "state": ("probe" if probe else "lost" if lost
+                      else "owned" if (me or {}).get("rate") else
+                      "blank" if rs else "none"),
+        })
+    # 失守 → 空位 → 已有，各自内部按我方提及率升序
+    order = {"lost": 0, "blank": 1, "owned": 2, "probe": 3, "none": 4}
+    out.sort(key=lambda x: (order.get(x["state"], 9), (x["brand"] or {}).get("rate") or 0))
+    return out
+
+
+# ---------------------------------------------------------------- 逐题时间序列
+
+def question_series(slug: str) -> dict:
+    """每一题跨期的位次与提及率序列——「从第几名爬到第几名」只有这里能回答。
+
+    口径：一个日期 = 一次采样文件；同一题在该日期的所有引擎样本合并计算
+    （采样本身就是「多引擎问同一题」，合并才是用户视角：我在这道题上整体表现如何）。
+    位次只在「被提到」的样本里算；没提到的那一期留空，不补 0——补 0 会把缺席画成第一名。
+    """
+    cfg = G.load_config(slug)
+    brand = (cfg.get("brand") or {}).get("name", "")
+    texts = {q.get("id"): q.get("text", "") for q in (cfg.get("questions") or [])}
+    out: dict[str, dict] = {}
+    for f in _sample_files(G.project_dir(slug)):
+        rows = _rows(f)
+        byq: dict[str, list] = {}
+        for r in rows:
+            byq.setdefault(r.get("question_id"), []).append(r)
+        for qid, rs in byq.items():
+            ranks = []
+            for r in rs:
+                cands = (r.get("analysis") or {}).get("candidates") or []
+                if (r.get("analysis") or {}).get("brand_mentioned") and brand in cands:
+                    ranks.append(cands.index(brand) + 1)
+            hit = sum(1 for r in rs if (r.get("analysis") or {}).get("brand_mentioned"))
+            item = out.setdefault(qid, {"id": qid, "text": texts.get(qid, qid), "points": []})
+            item["points"].append({
+                "date": f.stem, "n": len(rs), "mentioned": hit,
+                "rate": round(hit / len(rs), 3) if rs else None,
+                "rank_median": _median(ranks),
+                "rank_best": min(ranks) if ranks else None,
+            })
+    for item in out.values():
+        item["points"].sort(key=lambda x: x["date"])
+        filled = [p for p in item["points"] if p["rank_median"] is not None]
+        item["first_date"] = item["points"][0]["date"] if item["points"] else None
+        item["last_date"] = item["points"][-1]["date"] if item["points"] else None
+        item["rank_first"] = filled[0]["rank_median"] if filled else None
+        item["rank_last"] = filled[-1]["rank_median"] if filled else None
+        item["delta"] = (round(item["rank_first"] - item["rank_last"], 1)
+                         if item["rank_first"] and item["rank_last"] else None)
+    return out
+
+
+# ---------------------------------------------------------------- 情感 / 证据 / 关联词
+
+def _sentiment_mix(rows, cfg=None) -> dict:
+    """按样本统计情感分布，并留一条最负的原句作为证据。
+
+    老样本（情感字段上线前采的）在这里补算——只读不写回，避免为了加一列重跑整期。
+    """
+    import sample as _S
+    names = []
+    if cfg:
+        b = cfg.get("brand") or {}
+        names = [b.get("name", "")] + list(b.get("aliases") or [])
+    mix = {"正": 0, "中": 0, "负": 0, "无": 0}
+    worst = None
+    for r in rows:
+        s = (r.get("analysis") or {}).get("sentiment")
+        if not s:
+            s = _S.sentiment_of(r.get("answer") or "", names) if names else {}
+        label = s.get("label") or "无"
+        mix[label] = mix.get(label, 0) + 1
+        if label == "负" and (worst is None or (s.get("neg", 0) > worst.get("neg", 0))):
+            worst = {"sentence": s.get("sentence", ""), "platform": r.get("platform", ""),
+                     "question": r.get("question", "")}
+    n = sum(mix.values()) or 1
+    return {"mix": mix, "neg_share": round(mix.get("负", 0) / n, 3),
+            "pos_share": round(mix.get("正", 0) / n, 3), "worst": worst}
+
+
+def evidence(slug: str, rows_latest, metrics, audit) -> dict:
+    """证据充分性：先声明「这些结论能信到什么程度」，再给结论。
+
+    照搬 GEOInflow 的思路——把数据缺口显式列出来，而不是拿 6 条样本硬报一个百分比。
+    """
+    cfg = G.load_config(slug)
+    pdir = G.project_dir(slug)
+    checks = []
+
+    per: dict[str, int] = {}
+    for r in rows_latest:
+        per[r.get("platform")] = per.get(r.get("platform"), 0) + 1
+    min_n = min(per.values()) if per else 0
+    checks.append({"key": "samples", "label": "每引擎样本量",
+                   "status": "ok" if min_n >= 10 else "warn" if min_n >= 3 else "fail",
+                   "detail": f"最少 {min_n} 条/引擎" if per else "尚无样本"})
+
+    target = [p for p in (cfg.get("platforms") or []) if p]
+    covered = [p for p in per if per[p]]
+    checks.append({"key": "coverage", "label": "引擎覆盖",
+                   "status": "ok" if len(covered) >= max(3, len(target)) else
+                             "warn" if covered else "fail",
+                   "detail": f"已采 {len(covered)}/{max(len(target), len(covered))} 个引擎"})
+
+    files = _sample_files(pdir)
+    checks.append({"key": "periods", "label": "采样期数",
+                   "status": "ok" if len(files) >= 3 else "warn" if len(files) >= 2 else "fail",
+                   "detail": f"{len(files)} 期" + ("（趋势需 ≥2 期）" if len(files) < 2 else "")})
+
+    avg = (audit or {}).get("avg_score")
+    checks.append({"key": "audit", "label": "站点体检",
+                   "status": "ok" if avg is not None else "fail",
+                   "detail": f"均分 {avg}" if avg is not None else "未跑体检"})
+
+    logs = sorted((pdir / "logs").glob("ai-crawl-*.json")) if (pdir / "logs").exists() else []
+    checks.append({"key": "crawl_logs", "label": "抓取日志",
+                   "status": "ok" if logs else "warn",
+                   "detail": logs[-1].stem.replace("ai-crawl-", "") if logs else "未导入访问日志"})
+
+    facts = pdir / "content" / "facts.md"
+    ftxt = facts.read_text("utf-8", "replace") if facts.exists() else ""
+    checks.append({"key": "facts", "label": "品牌事实库",
+                   "status": "ok" if len(ftxt) > 400 else "warn" if ftxt else "fail",
+                   "detail": "已填写" if len(ftxt) > 400 else ("偏薄" if ftxt else "未填写")})
+
+    ok = sum(1 for c in checks if c["status"] == "ok")
+    warn = sum(1 for c in checks if c["status"] == "warn")
+    ratio = (ok + warn * 0.5) / len(checks) if checks else 0
+    level = "强" if ratio >= 0.8 else "中" if ratio >= 0.5 else "弱"
+    return {"level": level, "ratio": round(ratio, 2), "checks": checks,
+            "note": "证据等级由样本量、引擎覆盖、期数、体检、日志、事实库六项共同决定；"
+                    "弱不代表结论错，只代表还不能拿去做决策依据。"}
+
+
+def keywords_assoc(rows, cfg, top: int = 12) -> list[dict]:
+    """品牌被关联到什么词：固定词表 × 共现率对比（lift）。
+
+    为什么不用 n-gram：中文没有分词，滑窗切出来全是「甲乙塑业 / 乙塑业有」这类碎片，
+    看着像词、读起来没用。改走词表法——词来自「用户自己的问题语言 + 品牌产品 + 通用属性词」，
+    算的是「提到我方的答案里，这个词出现得多多少」，结论能直接读成人话。
+    """
+    brand = (cfg.get("brand") or {}).get("name", "")
+    names = {brand} | set(((cfg.get("brand") or {}).get("aliases") or []))
+    names |= {c.get("name", "") for c in (cfg.get("competitors") or [])}
+
+    vocab: set[str] = set()
+    for q in (cfg.get("questions") or []):
+        t = q.get("text") or ""
+        for seg in re.findall(r"[\u4e00-\u9fff]{2,6}", t):
+            if seg not in QUESTION_STOP and not any(n and n in seg for n in names):
+                vocab.add(seg)
+    for k in ("products", "industry", "target_users"):
+        v = (cfg.get("brand") or {}).get(k)
+        for x in ([v] if isinstance(v, str) else (v or [])):
+            if x and len(str(x)) >= 2:
+                vocab.add(str(x))
+    vocab |= set(ATTR_LEXICON)
+    # 词表清洗：去掉「是/的/有」这类黏在词首尾的虚字，否则会出现「是贴牌」这种半截词
+    def _clean(v: str) -> str:
+        return re.sub(r"^[是的有了和与或在把被就还都]", "", re.sub(r"[是的了和与或]$", "", v))
+
+    vocab = {_clean(v) for v in vocab}
+    vocab = {v for v in vocab if 2 <= len(v) <= 8}
+
+    brand_rows = [r for r in rows if (r.get("analysis") or {}).get("brand_mentioned")]
+    other_rows = [r for r in rows if not (r.get("analysis") or {}).get("brand_mentioned")]
+    if not brand_rows:
+        return []
+
+    def share(term, rs):
+        n = sum(1 for r in rs if term in (r.get("answer") or ""))
+        return n / len(rs) if rs else 0.0
+
+    out = []
+    for term in vocab:
+        nb = sum(1 for r in brand_rows if term in (r.get("answer") or ""))
+        if nb < 2:
+            continue
+        sb = nb / len(brand_rows)
+        so = share(term, other_rows)
+        lift = sb / max(so, 1 / max(len(other_rows), 1))
+        out.append({"term": term, "brand_n": nb, "brand_share": round(sb, 3),
+                    "other_share": round(so, 3), "lift": round(lift, 2)})
+    out.sort(key=lambda x: (-x["lift"], -x["brand_n"]))
+    return out[:top]
+
+
+# 问题里的疑问/虚词，不该当成「被关联的词」
+QUESTION_STOP = {"哪些", "哪个", "怎么", "如何", "什么", "为什", "多少", "是不", "有哪",
+                 "推荐", "比较", "区别", "哪个好", "怎么选", "哪些品牌", "值得", "值不值",
+                 "选择", "挑选", "求推荐", "多少钱", "好不好", "有没有", "可以", "需要"}
+
+
+# 跨行业通用属性词：不猜行业，只放「任何品类都有人问」的那批
+ATTR_LEXICON = (
+    "价格", "报价", "多少钱", "性价比", "质量", "耐用", "售后", "保修", "服务",
+    "交付", "工期", "安装", "定制", "尺寸", "环保", "认证", "标准", "专利",
+    "工厂", "代工", "品牌", "口碑", "推荐", "对比", "区别", "优点", "缺点", "风险",
+)
+
+STOP2 = {"的是", "了很", "可以", "这个", "那个", "什么", "怎么", "比较", "建议", "如果",
+         "但是", "而且", "因为", "所以", "不过", "还有", "一个", "没有", "就是", "需要",
+         "进行", "通过", "以及", "或者", "不会", "不是", "这种", "那些", "这些", "的话"}
 
 # ---------------------------------------------------------------- 内容预检
 

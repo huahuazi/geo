@@ -88,28 +88,36 @@ def project(slug: str) -> dict:
 
     lint = G.read_json(pdir / "assets" / "drafts" / "_lint.json", None)
 
-    # 成稿发布状态：content/ 里的每篇成稿 ↔ publish.json 的成功记录。
-    # 行动计划页的「成稿发布」卡和问题库的「已发布」标记都吃这份数据。
+    # 成稿发布状态：content/ 里的每篇成稿 ↔ publish.json 的记录。
+    # 只把 status=published 算「已发布」：草稿和导出的分发包都不算上线，
+    # 混算会让「待发布清单」凭空变空、验收数字虚高。
     content_pub = []
     cdir = pdir / "content"
     if cdir.exists():
         import re as _re
+        import publish as _P
         pub_by_path: dict[str, list] = {}
         for r in G.read_json(pdir / "publish.json", []) or []:
-            if r.get("ok"):
-                pub_by_path.setdefault(r.get("path", ""), []).append(
-                    {"platform": r.get("platform"), "platform_name": r.get("platform_name"),
-                     "url": r.get("url", ""), "at": r.get("at", "")})
+            st = _P.status_of(r)
+            if st == "failed":
+                continue
+            pub_by_path.setdefault(r.get("path", ""), []).append(
+                {"platform": r.get("platform"), "platform_name": r.get("platform_name"),
+                 "status": st, "bridge": bool(r.get("bridge")),
+                 "url": r.get("url", ""), "at": r.get("updated_at") or r.get("at", "")})
         for f in sorted(cdir.glob("*.md")):
-            if f.name == "facts.md":
+            if f.name in _P.NON_ARTICLE:
                 continue
             head = f.read_text("utf-8", "replace")[:800]
             m = _re.search(r"(?m)^#\s*(.+)$", head)
+            rows = pub_by_path.get(f"content/{f.name}", [])
             content_pub.append({
                 "path": f.name,
                 "title": (m.group(1).strip() if m else f.name)[:80],
                 "qids": _re.findall(r"\bq\d{3}\b", head),
-                "published": pub_by_path.get(f"content/{f.name}", []),
+                "published": [x for x in rows if x["status"] == "published"],
+                "drafts": [x for x in rows if x["status"] == "draft"],
+                "exported": [x for x in rows if x["status"] == "exported"],
             })
 
     return {
@@ -413,6 +421,14 @@ class Handler(BaseHTTPRequestHandler):
                 for code, (label, mk) in S.MANUAL_ONLY.items():
                     rows.append({"code": code, "label": label, "market": mk,
                                  "search": True, "env": None, "ok": None})
+                # 多个平台共用同一个 Key（如 deepseek 与 deepseek_search）：标出来，
+                # 免得界面上出现两行「配置 DeepSeek Key」，用户以为要填两次。
+                env_count: dict[str, int] = {}
+                for r in rows:
+                    if r.get("env"):
+                        env_count[r["env"]] = env_count.get(r["env"], 0) + 1
+                for r in rows:
+                    r["shared"] = bool(r.get("env") and env_count.get(r["env"], 0) > 1)
                 return self._json(rows)
             if p.startswith("/api/factcheck/"):
                 slug = p[len("/api/factcheck/"):]
@@ -420,7 +436,35 @@ class Handler(BaseHTTPRequestHandler):
             if p.startswith("/api/expand/"):
                 slug = p[len("/api/expand/"):]
                 return self._json(G.read_json(G.project_dir(slug) / "expand.json", {}) or {})
+            if p.startswith("/api/logs/"):
+                slug = p[len("/api/logs/"):]
+                d = G.project_dir(slug) / "logs"
+                files = sorted(d.glob("ai-crawl-*.json"), reverse=True) if d.exists() else []
+                if not files:
+                    return self._json({"available": False,
+                                       "hint": "还没有日志分析结果：geo.py loganalyze --slug "
+                                               + slug + " --file <access.log>"})
+                data = G.read_json(files[0], {}) or {}
+                try:
+                    import loganalyze as L
+                    cov = L.coverage(slug)
+                except Exception as exc:  # noqa: BLE001
+                    cov = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+                return self._json({"available": True, "report": data,
+                                   "file": files[0].name, "coverage": cov})
+            if p.startswith("/api/models/"):
+                import sample as _S
+                plat = p[len("/api/models/"):]
+                if plat not in _S.PROVIDERS:
+                    return self._json({"ok": False, "error": f"未知平台 {plat}"}, 404)
+                return self._json(_S.list_models(plat))
+            if p.startswith("/api/calls/"):
+                import calls as C
+                slug = p[len("/api/calls/"):]
+                r = C.run(slug, date=q.get("date", [""])[0], quiet=True)
+                return self._json(r, 200 if r.get("ok") else 404)
             if p.startswith("/api/publish/"):
+                import bridge_publish as B
                 import publish as P
                 slug = p[len("/api/publish/"):]
                 pubs = []
@@ -432,7 +476,13 @@ class Handler(BaseHTTPRequestHandler):
                                  "env": spec["env"], "missing": P.missing_env(code),
                                  "cfg": [{"key": k, "hint": h, "value": cfg.get(k, "")}
                                          for k, h in spec["cfg"]]})
-                return self._json({"publishers": pubs, "records": P.records(slug)})
+                # 外挂渠道单列：工具是外部的、产物是草稿、风险自负，
+                # 不和原生渠道混在同一组里，也不参与「就绪渠道」计数。
+                bridge = B.groups()
+                recs = [{**r, "status": P.status_of(r)} for r in P.records(slug)]
+                return self._json({"publishers": pubs, "records": recs,
+                                   "states": list(P.STATES),
+                                   "bridge": bridge})
             if p.startswith("/api/content/"):
                 slug = p[len("/api/content/"):]
                 base = (G.project_dir(slug) / "content").resolve()
@@ -629,6 +679,9 @@ class Handler(BaseHTTPRequestHandler):
                         allowed.add(spec["model_env"])
                 for spec in P.PUBLISHERS.values():
                     allowed.update(spec["env"])
+                # 外挂渠道的凭证：Wechatsync CLI 的 MCP Token 与可选 CLI 路径
+                allowed.update({"WECHATSYNC_TOKEN", "WECHATSYNC_CLI", "SAU_CLI",
+                                "GEOLOOK_REASONING", "DEEPSEEK_SEARCH_COUNT"})
                 updates = body.get("updates")
                 if not isinstance(updates, dict) or not updates:
                     return self._json({"ok": False, "error": "updates 必须是非空对象"}, 400)
@@ -663,6 +716,45 @@ class Handler(BaseHTTPRequestHandler):
                 r = P.publish(slug, body.get("platform", ""), body.get("path", ""),
                               body.get("title", ""))
                 return self._json(r, 200 if r.get("ok") else 400)
+
+            if p.startswith("/api/retry/"):
+                # 只重试失败样本：整批重跑会让正常样本再花一次钱
+                import sample as _S
+                slug = p[len("/api/retry/"):]
+                jid = J.running_for(slug)
+                job = J.get(jid) if jid else None
+                if job and job.get("status") == "running":
+                    return self._json({"ok": False, "error": "有任务在跑，等它结束"}, 409)
+                r = _S.retry_failed(slug, platforms=body.get("platforms") or None,
+                                    date=body.get("date") or "")
+                return self._json(r, 200 if r.get("ok") else 400)
+
+            if p.startswith("/api/bridge/export/"):
+                import bridge_publish as B
+                slug = p[len("/api/bridge/export/"):]
+                r = B.export(slug, paths=body.get("files") or None,
+                             channels_=body.get("channels") or None)
+                return self._json(r, 200 if r.get("ok") else 400)
+
+            if p.startswith("/api/bridge/push/"):
+                # 外挂工具投递：同样是外发动作，只响应界面上的明确点击。
+                # 视频渠道在 bridge.push 里直接拒（本期只做图文）。
+                import bridge_publish as B
+                slug = p[len("/api/bridge/push/"):]
+                r = B.push(slug, body.get("path", ""), body.get("channels") or [])
+                return self._json(r, 200 if r.get("ok") else 400)
+
+            if p.startswith("/api/pubstatus/"):
+                # 人工回填：草稿→已发布、导出→已发布、或修正失败判定
+                import publish as P
+                slug = p[len("/api/pubstatus/"):]
+                try:
+                    e = P.set_status(slug, body.get("path", ""), body.get("platform", ""),
+                                     body.get("status", ""), note=body.get("note", ""),
+                                     url=body.get("url", ""))
+                except ValueError as exc:
+                    return self._json({"ok": False, "error": str(exc)}, 400)
+                return self._json({"ok": True, "record": e})
 
             if p.startswith("/api/distribution/"):
                 # 分发打勾：记录某问题的内容已铺到某阵地（人工确认口径，非自动判定）

@@ -5,7 +5,9 @@
 2. bootstrap/expand/generate 共用一条 LLM 候选链，不各自漂移；
 3. write_env 写盘与进程环境同步，删除即回落。
 """
+import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -28,14 +30,25 @@ def no_llm_env():
 
 
 class TestModelResolution(unittest.TestCase):
-    def test_registry_stores_pure_defaults(self):
-        # 注册表里必须是出厂默认，不能在 import 时把环境变量固化进去
-        for code, p in S.PROVIDERS.items():
-            menv = p.get("model_env")
-            if menv and os.environ.get(menv):
-                self.assertNotEqual(
-                    p["model"], os.environ[menv],
-                    f"{code}: 注册表 model 被环境变量固化，会导致清除覆盖后无法回落默认")
+    def test_registry_not_frozen_at_import(self):
+        """注册表里必须是出厂默认，不能在 import 时把环境变量固化进去。
+
+        用子进程 + 哨兵环境变量验证：同一进程内比较会和用户的 .env 撞车
+        （用户把 DEEPSEEK_MODEL 配成与默认同值时，两种状态观测上不可区分），
+        所以换个进程、塞一个绝不等于默认的哨兵值，再看注册表有没有被污染。
+        """
+        root = Path(__file__).parent.parent
+        code = "import sys; sys.path.insert(0, 'scripts'); import sample; " \
+               "import json; print(json.dumps({k: v['model'] for k, v in sample.PROVIDERS.items()}))"
+        env = {**os.environ, "DEEPSEEK_MODEL": "sentinel-not-default",
+               "GLM_MODEL": "sentinel-not-default"}
+        out = subprocess.run([sys.executable, "-c", code], capture_output=True,
+                             text=True, env=env, cwd=str(root), timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr[-500:])
+        models = json.loads(out.stdout.strip().splitlines()[-1])
+        for code_, model in models.items():
+            self.assertNotEqual(model, "sentinel-not-default",
+                                f"{code_}: 注册表 model 被环境变量固化，会导致清除覆盖后无法回落默认")
 
     def test_model_for_env_override_and_fallback(self):
         default = S.PROVIDERS["glm"]["model"]

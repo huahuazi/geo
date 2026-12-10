@@ -8,3 +8,8 @@ docs/plans/
 web/
 nohup.out
 .claude/
+.venv/
+.backups/
+
+# 项目记忆与本地会话数据，不上公开仓库
+.workbuddy/

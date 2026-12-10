@@ -29,9 +29,9 @@ except ModuleNotFoundError as e:
 
 
 DEFAULT_PLATFORMS = {
-    "cn": ["glm", "doubao", "deepseek", "kimi", "minimax", "nano_ai", "baidu"],
+    "cn": ["glm", "doubao", "deepseek", "deepseek_search", "kimi", "minimax", "nano_ai", "baidu"],
     "global": ["gemini", "openai", "claude", "grok", "perplexity", "chatgpt", "google_aio"],
-    "both": ["glm", "doubao", "deepseek", "kimi", "minimax", "nano_ai", "baidu",
+    "both": ["glm", "doubao", "deepseek", "deepseek_search", "kimi", "minimax", "nano_ai", "baidu",
              "gemini", "openai", "claude", "grok", "perplexity", "chatgpt", "google_aio"],
 }
 
@@ -368,6 +368,133 @@ def cmd_publish(a):
         G.die(f"发布失败：{r.get('error')}")
 
 
+def cmd_pub_status(a):
+    """人工回填发布状态：草稿→已发布、或修正失败判定。程序从不自认发布成功。"""
+    import publish
+
+    try:
+        e = publish.set_status(a.slug, a.path, a.platform, a.status,
+                               note=a.note or "", url=a.url or "")
+    except ValueError as exc:
+        G.die(str(exc))
+    G.info(f"已记录：{e['platform_name']} · {a.path} → {e['status']}")
+
+
+def cmd_bridge_export(a):
+    import bridge_publish as B
+
+    files = [x.strip() for x in (a.files or "").split(",") if x.strip()] or None
+    chans = [x.strip() for x in (a.channels or "").split(",") if x.strip()] or None
+    r = B.export(a.slug, paths=files, channels_=chans)
+    if not r.get("ok"):
+        G.die(r.get("error", "导出失败"))
+    for w in r.get("warnings") or []:
+        G.info("注意：" + w)
+    G.info(f"分发页：{r['dir']}/index.html")
+
+
+def cmd_bridge_push(a):
+    import bridge_publish as B
+
+    codes = [x.strip() for x in (a.channels or "").split(",") if x.strip()]
+    if not codes:
+        G.die("--channels 必填，例如 zhihu,toutiao")
+    r = B.push(a.slug, a.path, codes)
+    if r.get("ok"):
+        G.info(f"已同步为草稿：{'、'.join(r['channels'])}（到平台后台确认发布）")
+        if r.get("output"):
+            print(r["output"])
+    else:
+        G.die(r.get("error", "推送失败"))
+
+
+def cmd_bridge(a):
+    import bridge_publish as B
+
+    g = B.groups()
+    for form, label in (("article", "图文长文"), ("note", "图文笔记"), ("video", "视频")):
+        print(f"\n{label}")
+        for c in g[form]:
+            flag = "✓" if c["ready"] else ("—" if c["phase"] else "✗")
+            print(f"  {flag} {c['name']:12s} {c['tool']:12s} {c['blocked_by'] or '就绪'}")
+    st = B.tool_status()
+    print("\n工具")
+    for k, v in st.items():
+        print(f"  {k:12s} installed={v['installed']} ready={v['ready']} {'' if v['ready'] else '· ' + v['hint']}")
+    print()
+
+
+def cmd_coverage(a):
+    import loganalyze
+
+    r = loganalyze.coverage(a.slug)
+    if not r.get("ok"):
+        G.die(r.get("error", "分析失败"))
+    print(f"\n页面覆盖：{r['crawled_pages']}/{r['total_pages']} 被抓过"
+          f"（{round((r['crawl_coverage'] or 0) * 100)}%），从未被抓 {r['never_pages']} 页")
+    if r["never"]:
+        print("\n未抓页面（按页面分数降序，先修最上面几页）")
+        for x in r["never"][:20]:
+            print(f"  {x.get('score') or 0:5.1f} {x.get('grade') or '-'}  {x['path']}")
+    if r.get("blocked"):
+        print("\n来访但一次都没进去（访问层被拦，优先查 WAF/CDN 规则）")
+        for x in r["blocked"][:10]:
+            st = "、".join(f"{k}×{v}" for k, v in (x.get("status") or {}).items())
+            print(f"  {x.get('score') or 0:5.1f} {x['path']}  ← {st}")
+    if r["seen"]:
+        print("\n抓取最勤的页面")
+        for x in r["seen"][:10]:
+            print(f"  {x['hits']:4d} 次  {x['path']}  ← {'、'.join(x['bots'][:3])}")
+    if r["orphan"]:
+        print("\n日志里有、站点清单没有的路径（可能是死链或旧页面，白费抓取预算）")
+        for x in r["orphan"][:10]:
+            print(f"  {x['hits']:4d} 次  {x['path']}")
+    print()
+
+
+def cmd_loganalyze(a):
+    import loganalyze
+
+    r = loganalyze.run(a.slug, files=[x.strip() for x in a.file.split(",") if x.strip()],
+                       ua_map=a.ua_map or "")
+    if not r.get("ok"):
+        G.die(r.get("error", "分析失败"))
+
+
+def cmd_models(a):
+    import sample
+
+    r = sample.list_models(a.platform)
+    if not r.get("ok"):
+        G.die(r.get("error", "拉取失败"))
+    print(f"\n{r['platform']} · {r['count']} 个模型")
+    for m in r["models"][:60]:
+        cap = "对话" if m["chat"] else "非对话"
+        ctx = f" · {m['context']}" if m.get("context") else ""
+        print(f"  {m['id']:40s} {cap}{ctx}")
+    print()
+
+
+def cmd_retry(a):
+    import sample
+
+    plats = [x.strip() for x in (a.platform or "").split(",") if x.strip()] or None
+    r = sample.retry_failed(a.slug, platforms=plats, date=a.date or "")
+    if not r.get("ok"):
+        G.die(r.get("error", "重试失败"))
+    G.info(f"重试 {r['attempted']} 条，修复 {r['fixed']} 条"
+           f"{('，跳过 ' + str(r['skipped']) + ' 条（引擎不可用）') if r['skipped'] else ''}"
+           f"；当日仍有 {r['remaining']} 条失败")
+
+
+def cmd_calls(a):
+    import calls
+
+    r = calls.run(a.slug, date=a.date or "")
+    if not r.get("ok"):
+        G.die(r.get("error", "读取失败"))
+
+
 def cmd_task(a):
     import tasks
 
@@ -596,9 +723,62 @@ def main():
     s = sub.add_parser("publish", help="把成稿/资产发布到已配置的渠道（永远手动触发）")
     s.add_argument("--slug", required=True)
     s.add_argument("--path", required=True, help="content/ 或 assets/ 下的相对路径")
-    s.add_argument("--platform", required=True, choices=["github", "wordpress", "wechat_draft", "webhook"])
+    s.add_argument("--platform", required=True,
+                   choices=["github", "wordpress", "wechat_draft", "webhook", "x", "reddit"])
     s.add_argument("--title")
     s.set_defaults(func=cmd_publish)
+
+    s = sub.add_parser("publish-status", help="人工回填发布状态（草稿→已发布 / 修正失败）")
+    s.add_argument("--slug", required=True)
+    s.add_argument("--path", required=True)
+    s.add_argument("--platform", required=True)
+    s.add_argument("--status", required=True,
+                   choices=["exported", "draft", "published", "failed"])
+    s.add_argument("--url")
+    s.add_argument("--note")
+    s.set_defaults(func=cmd_pub_status)
+
+    s = sub.add_parser("bridge", help="查看外挂渠道（Wechatsync / sau）的工具就绪情况")
+    s.add_argument("--slug", required=True)
+    s.set_defaults(func=cmd_bridge)
+
+    s = sub.add_parser("bridge-export", help="导出分发包 + 离线分发页（不碰任何账号）")
+    s.add_argument("--slug", required=True)
+    s.add_argument("--files", help="逗号分隔的成稿文件名，默认 content/*.md")
+    s.add_argument("--channels", help="逗号分隔的渠道代码，默认全部图文渠道")
+    s.set_defaults(func=cmd_bridge_export)
+
+    s = sub.add_parser("bridge-push", help="调 Wechatsync CLI 同步成草稿（人工触发）")
+    s.add_argument("--slug", required=True)
+    s.add_argument("--path", required=True, help="content/ 下的相对路径")
+    s.add_argument("--channels", required=True, help="逗号分隔，如 zhihu,toutiao")
+    s.set_defaults(func=cmd_bridge_push)
+
+    s = sub.add_parser("models", help="列出某平台的可用模型（模型 ID 别猜，直接拉）")
+    s.add_argument("--platform", required=True, choices=sorted(__import__("sample").PROVIDERS))
+    s.set_defaults(func=cmd_models)
+
+    s = sub.add_parser("retry", help="只重试失败的样本，不重跑整期")
+    s.add_argument("--slug", required=True)
+    s.add_argument("--platform", help="逗号分隔，只重试这些引擎")
+    s.add_argument("--date", help="样本日期，默认最新一期")
+    s.set_defaults(func=cmd_retry)
+
+    s = sub.add_parser("calls", help="调用概览：这次调了哪些引擎/渠道、成了没成、耗时")
+    s.add_argument("--slug", required=True)
+    s.add_argument("--date", help="只统计某一天的样本，默认全部")
+    s.set_defaults(func=cmd_calls)
+
+    s = sub.add_parser("coverage", help="覆盖比对：哪些页面 AI 爬虫一次都没来过")
+    s.add_argument("--slug", required=True)
+    s.set_defaults(func=cmd_coverage)
+
+    s = sub.add_parser("loganalyze", help="AI 爬虫访问日志归因（读 nginx/apache 日志）")
+    s.add_argument("--slug", required=True)
+    s.add_argument("--file", required=True, help="日志文件路径，逗号分隔可传多个")
+    s.add_argument("--ua-map", dest="ua_map", default="",
+                   help="自定义 UA 表 JSON 路径（覆盖内置 AI 爬虫表）")
+    s.set_defaults(func=cmd_loganalyze)
 
     s = sub.add_parser("task", help="查看或更新单条工单状态")
     s.add_argument("--slug", required=True)

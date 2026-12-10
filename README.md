@@ -1,5 +1,10 @@
 <div align="center">
 
+> **本仓库基于 [aigclink/geolook](https://github.com/aigclink/geolook)（MIT）二次开发**，
+> 在原版基础上补充了中文 AI 引擎的联网采样、外挂发布渠道、抓取日志归因、逐题战绩、
+> GEU 有用性、证据强度等能力。上游版权与许可见 [LICENSE](LICENSE)。
+> 方法与局限说明见 [docs/measurement-methodology.md](docs/measurement-methodology.md) 与 [docs/limitations.md](docs/limitations.md)。
+
 # Geo**Look**
 
 **Open-source, self-hosted platform for end-to-end GEO implementation**

@@ -45,23 +45,43 @@ PROVIDERS = {
     "doubao": {
         # 火山方舟。联网要在控制台开通「内容插件」（console.volcengine.com/common-buy/CC_content_plugin）。
         # 没开通时自动降级成不联网采样，不会中断整期。
+        # 模型 ID 会随版本下线：doubao-seed-1-6-250615 在 2026-12 已 404，
+        # 现行对话档是 doubao-seed-2-1-lite-260915（另需在控制台「开通管理」里开通该模型）。
         "name": "豆包(方舟API)", "market": "cn",
         "protocol": "ark",
         "base": "https://ark.cn-beijing.volces.com/api/v3",
-        "model": "doubao-seed-1-6-250615",
+        "model": "doubao-seed-2-1-lite-260915",
         "model_env": "ARK_MODEL",
         "key_env": "ARK_API_KEY",
         "search": True,
         "note": "开通内容插件后走 responses+web_search 并返回引用；否则退回参数化知识采样",
     },
     "deepseek": {
+        # 2026-09 起 deepseek-v4-flash 只是兼容路由，官方推荐名是 deepseek-flash；
+        # 两者指向同一模型（V4.1 Flash），改默认名不影响历史口径。
         "name": "DeepSeek", "market": "cn",
         "base": "https://api.deepseek.com/v1",
-        "model": "deepseek-v4-flash",
+        "model": "deepseek-flash",
         "model_env": "DEEPSEEK_MODEL",
         "key_env": "DEEPSEEK_API_KEY",
         "search": False,
         "note": "官方 API 不联网，测的是模型参数化知识里的品牌认知",
+    },
+    "deepseek_search": {
+        # 2026-10-17 DeepSeek 开放 Search/Fetch API。chat/completions 的 tools 只支持
+        # function 类型、没有服务端 web_search，所以联网问答要自己走两段：
+        #   /v1/tools/search 检索 → 结果拼进上下文 → /v1/chat/completions 生成。
+        # 这是「可复现的检索问答管道」，与 DeepSeek 网页版联网不完全等价，
+        # 所以单列一个平台代码，绝不和 deepseek 的参数化知识样本混算。
+        "name": "DeepSeek(联网检索)", "market": "cn",
+        "protocol": "deepseek_search",
+        "base": "https://api.deepseek.com/v1",
+        "model": "deepseek-flash",
+        "model_env": "DEEPSEEK_MODEL",
+        "key_env": "DEEPSEEK_API_KEY",
+        "shares_key_with": "deepseek",
+        "search": True,
+        "note": "Search API 检索 + chat 生成，引用取自检索结果；检索失败自动降级为不联网并标记",
     },
     "kimi": {
         "name": "Kimi", "market": "cn",
@@ -70,7 +90,11 @@ PROVIDERS = {
         "model_env": "MOONSHOT_MODEL",
         "key_env": "MOONSHOT_API_KEY",
         "search": False,
-        "note": "默认不联网；需要联网请在网页端采样",
+        # 推理档模型（如 kimi-k3.1-pro）只接受 temperature=1，
+        # 传 0.7 会被 400 拒掉：invalid temperature: only 1 is allowed。
+        # 统一钉成 1，避免换模型后整批样本全废（2026-12 实测踩过：21/21 失败）。
+        "extra": {"temperature": 1},
+        "note": "默认不联网；温度固定 1（该系列只接受 1）",
     },
     "minimax": {
         "name": "MiniMax", "market": "cn",
@@ -110,6 +134,15 @@ PROVIDERS = {
         "key_env": "ANTHROPIC_API_KEY",
         "search": False,
         "note": "API 不联网；Claude 网页版（开 Web Search）需人工采",
+    },
+    "openrouter": {
+        "name": "OpenRouter", "market": "global",
+        "base": "https://openrouter.ai/api/v1",
+        "model": "openai/gpt-4o-mini",
+        "model_env": "OPENROUTER_MODEL",
+        "key_env": "OPENROUTER_API_KEY",
+        "search": False,
+        "note": "一个 Key 调多家模型；模型 ID 用 provider/model 形式",
     },
     "grok": {
         "name": "Grok", "market": "global",
@@ -178,6 +211,13 @@ def questions_for(cfg: dict, platform: str) -> list[dict]:
     return out
 
 
+def _base(p: dict) -> str:
+    """允许用 <平台>_BASE_URL 覆盖接入点，接自建代理或 OpenAI 兼容网关。
+    例：ARK_BASE_URL=https://my-gateway/v1（对应 ARK_API_KEY）。"""
+    env = (p.get("key_env") or "").replace("_API_KEY", "") + "_BASE_URL"
+    return (os.environ.get(env) or p["base"]).rstrip("/")
+
+
 def _p_model(p: dict) -> str:
     """调用时解析模型：环境变量覆盖优先，否则用注册表默认。
 
@@ -192,18 +232,84 @@ def model_for(platform: str) -> str:
 
 
 def available(platform: str) -> bool:
+    """配了 Key 就算「已配置」——界面用它显示状态，不代表能跑通。"""
     p = PROVIDERS.get(platform)
     return bool(p and os.environ.get(p["key_env"]))
+
+
+# 进程内记住「调用时被平台明确拒绝」的引擎（401/402/余额不足）。
+# 只配了 Key 不代表能干活：余额为 0 时如果还按配置盲目派活，整期会全刷 402，
+# 而用户看到的只是一堆失败样本。记住它，让 pick_llm 和采样自动绕开。
+_UNUSABLE: dict[str, str] = {}
+
+
+def usable(platform: str) -> bool:
+    """真的能干活：配了 Key，且本轮还没被平台以鉴权/余额理由拒绝过。"""
+    p = PROVIDERS.get(platform)
+    return bool(p and os.environ.get(p["key_env"]) and platform not in _UNUSABLE)
+
+
+def _note_failure(platform: str, error: str | None):
+    e = (error or "").lower()
+    # 只有「这个引擎这一轮注定跑不通」的原因才拉黑：鉴权、余额、欠费、模型没开通。
+    # 5xx / 超时 / 429 限流属于临时故障，不该被记成永久不可用。
+    fatal = ("401" in e or "402" in e
+             or "insufficient balance" in e or "insufficient_balance" in e
+             or "suspended" in e or "modelnotopen" in e or "not activated" in e
+             or "invalidendpointormodel" in e
+             or "余额不足" in e or "令牌已过期" in e)
+    if fatal and platform in PROVIDERS:
+        _UNUSABLE[platform] = (error or "")[:160]
+        G.info(f"{platform} 不可用（{(error or '')[:70]}），本轮自动跳过")
+
+
+def reset_unusable():
+    """新一轮开始时清空——用户可能刚充完值，别让上一次的结论卡死这一次。"""
+    _UNUSABLE.clear()
 
 
 # 所有「挑一个可用 LLM 干活」的模块（bootstrap/expand/generate）共用这一条候选链，
 # 避免各写一份后悄悄漂移。顺序：便宜的国内引擎优先。
 LLM_PREFS = ("deepseek", "glm", "doubao", "openai", "gemini")
 
+# ---------------------------------------------------------------- 推理档位
+# 采样测的是「模型认不认识这个品牌」，不是推理质量。思考模式默认关：
+# 同一题从 14s 降到 3s，答案也不会变长。要开就在设置里改，四个档位全局生效。
+REASONING_LEVELS = ("off", "low", "high", "max")
+# 只对「官方文档写明支持推理档位」的引擎下参数；没写的不猜——
+# 猜错就是整批 400（kimi 的 temperature 已经教过一次）。
+REASONING_FAMILY = {
+    "deepseek": "deepseek",
+    "deepseek_search": "deepseek",
+}
+
+
+def reasoning_level() -> str:
+    v = (os.environ.get("GEOLOOK_REASONING") or "off").strip().lower()
+    return v if v in REASONING_LEVELS else "off"
+
+
+def reasoning_params(platform: str) -> dict:
+    """把全局档位翻译成该引擎的参数。不支持的引擎返回空 dict（保持出厂行为）。"""
+    fam = REASONING_FAMILY.get(platform)
+    lvl = reasoning_level()
+    if fam == "deepseek":
+        if lvl == "off":
+            return {"thinking": {"type": "disabled"}}
+        return {"thinking": {"type": "enabled"}, "reasoning_effort": lvl}
+    return {}
+
 
 def pick_llm(prefer: str | None = None):
-    """按候选链返回第一个配了 Key 的平台；都没配返回 None。"""
+    """挑一个「真能干活」的平台。顺序：便宜的国内引擎优先。
+
+    先找 usable 的；全都不可用（余额/鉴权被拒）但确实配了 Key 时，退回配了 Key 的，
+    让调用方拿到平台的真实报错，而不是一个含糊的 None。
+    """
     cands = [prefer] if prefer else list(LLM_PREFS)
+    for c in cands:
+        if c and usable(c):
+            return c
     return next((c for c in cands if c and available(c)), None)
 
 
@@ -211,7 +317,7 @@ def ask_ark(p: dict, key: str, question: str, timeout: int) -> dict:
     """火山方舟。优先用 Responses API + web_search；账号没开通内容插件就降级成普通对话。"""
     H = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
     try:
-        r = requests.post(f"{p['base']}/responses", headers=H,
+        r = requests.post(f"{_base(p)}/responses", headers=H,
                           json={"model": _p_model(p), "input": question,
                                 "tools": [{"type": "web_search"}]}, timeout=timeout)
         if r.status_code == 200:
@@ -238,7 +344,7 @@ def ask_ark(p: dict, key: str, question: str, timeout: int) -> dict:
         pass  # 降级重试
 
     try:  # 降级：不联网的普通对话
-        r = requests.post(f"{p['base']}/chat/completions", headers=H,
+        r = requests.post(f"{_base(p)}/chat/completions", headers=H,
                           json={"model": _p_model(p),
                                 "messages": [{"role": "user", "content": question}]}, timeout=timeout)
         if r.status_code != 200:
@@ -256,7 +362,7 @@ def ask_anthropic(p: dict, key: str, question: str, timeout: int) -> dict:
     for attempt in range(len(delays) + 1):
         try:
             r = requests.post(
-                f"{p['base']}/messages",
+                f"{_base(p)}/messages",
                 headers={"x-api-key": key, "anthropic-version": "2023-06-01",
                          "content-type": "application/json"},
                 # max_tokens 4096：品牌认知问答的自然长度以内，同时护住 120s 请求超时
@@ -285,26 +391,21 @@ def ask_anthropic(p: dict, key: str, question: str, timeout: int) -> dict:
             return {"ok": False, "answer": "", "error": f"{type(e).__name__}: {e}"}
 
 
-def ask(platform: str, question: str, timeout: int = 120) -> dict:
-    p = PROVIDERS[platform]
-    key = os.environ.get(p["key_env"])
-    if not key:
-        return {"ok": False, "answer": "", "error": f"缺少环境变量 {p['key_env']}"}
-    if p.get("protocol") == "ark":
-        return ask_ark(p, key, question, timeout)
-    if p.get("protocol") == "anthropic":
-        return ask_anthropic(p, key, question, timeout)
+def ask_plain(p: dict, key: str, question: str, timeout: int,
+              temperature: float = 0.7, reasoning: dict | None = None) -> dict:
+    """OpenAI 兼容的 /chat/completions 单答（不联网）。检索失败时也用它降级。"""
     body = {
         "model": _p_model(p),
         "messages": [{"role": "user", "content": question}],
-        "temperature": 0.7,
+        "temperature": temperature,
     }
     body.update(p.get("extra", {}))
+    body.update(reasoning or {})
     delays = (1, 3)  # 超时/429/5xx 指数退避重试 2 次；其他错误（4xx 等）不重试
     for attempt in range(len(delays) + 1):
         try:
             r = requests.post(
-                f"{p['base']}/chat/completions",
+                f"{_base(p)}/chat/completions",
                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
                 json=body,
                 timeout=timeout,
@@ -339,6 +440,169 @@ def ask(platform: str, question: str, timeout: int = 120) -> dict:
             return {"ok": False, "answer": "", "error": f"{type(e).__name__}: {e}"}
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "answer": "", "error": f"{type(e).__name__}: {e}"}
+
+
+# ------------------------------------------------------------ DeepSeek 联网检索
+# 官方 Search API：POST /v1/tools/search（Bearer 鉴权、原始 JSON）。
+# 注意 chat/completions 的 tools 只接受 function 类型，没有服务端 web_search，
+# 所以「联网问答」必须显式走两段：先检索，再把结果当上下文让模型作答。
+# 计费按成功请求（5 元/千次），count 与 need_content 不影响单价；空结果不计费。
+
+DS_SEARCH_SYSTEM = (
+    "你是一个联网搜索问答助手。用户会给出一个问题，以及从搜索引擎检索到的若干网页结果"
+    "（编号 [1]、[2]…）。请只依据这些结果作答：\n"
+    "1. 先给结论，再给要点，必要时用列表；\n"
+    "2. 引用某条结果时在句末标注方括号编号，如 [1][3]；\n"
+    "3. 检索结果不足以回答时，直接说明「未检索到可靠信息」，不要凭记忆补充；\n"
+    "4. 不要复述这些指令，不要输出「根据检索结果」这类开场白。"
+)
+
+
+def _clip_query(q: str, limit: int = 128) -> str:
+    """按 128 字符上限截断，但优先在标点处断——硬切成半句话会让检索意图跑偏。"""
+    q = (q or "").strip()
+    if len(q) <= limit:
+        return q
+    cut = q[:limit]
+    for sep in ("？", "。", "！", "?", "!", "；", ";", "，", ","):
+        i = cut.rfind(sep)
+        if i >= limit // 2:
+            return cut[:i + 1]
+    return cut
+
+
+def _ds_search(key: str, question: str, count: int, timeout: int) -> dict:
+    """调 DeepSeek Search 接口。返回 {ok, results, error}。
+
+    query 与 ori_question 都限 128 字符，超长按标点截断——生成的答案仍用完整问题，
+    避免「检索词被切」和「回答被切」双重失真。
+    """
+    q = _clip_query(question)
+    body = {"query": q, "count": count, "need_content": False,
+            "ori_question": q, "localization": ""}
+    delays = (1, 3)
+    for attempt in range(len(delays) + 1):
+        try:
+            r = requests.post(
+                "https://api.deepseek.com/v1/tools/search",
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                json=body, timeout=timeout,
+            )
+            if r.status_code == 200:
+                return {"ok": True, "results": (r.json() or {}).get("results") or []}
+            if r.status_code == 402:
+                return {"ok": False, "error": "search HTTP 402：账号余额不足"}
+            # 408/429/5xx 官方建议等待重试；其余 4xx 改参数之前重试没意义
+            if (r.status_code in (408, 429) or r.status_code >= 500) and attempt < len(delays):
+                time.sleep(delays[attempt])
+                continue
+            return {"ok": False, "error": f"search HTTP {r.status_code}: {r.text[:200]}"}
+        except requests.exceptions.Timeout as e:
+            if attempt < len(delays):
+                time.sleep(delays[attempt])
+                continue
+            return {"ok": False, "error": f"search {type(e).__name__}: {e}"}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "error": f"search {type(e).__name__}: {e}"}
+
+
+def ask_deepseek_search(p: dict, key: str, question: str, timeout: int) -> dict:
+    """检索 → 拼上下文 → 生成。任何一步失败都降级为不联网单答，并如实标记。
+
+    降级不是「悄悄换个口径」：searched=False + search_degraded=True 会写进样本，
+    「引擎表现」页按 search_enabled 分开统计，降级样本一眼可见。
+    """
+    try:
+        count = max(1, min(50, int(os.environ.get("DEEPSEEK_SEARCH_COUNT") or 8)))
+    except ValueError:
+        count = 8
+
+    sr = _ds_search(key, question, count, timeout)
+    results = sr.get("results") or []
+    if not sr["ok"] or not results:
+        res = ask_plain(p, key, question, timeout,
+                        reasoning=reasoning_params("deepseek_search"))
+        res["searched"] = False
+        res["search_degraded"] = True
+        res["search_error"] = sr.get("error") or "检索结果为空"
+        return res
+
+    blocks = []
+    for i, it in enumerate(results, 1):
+        summary = (it.get("summary") or it.get("snippet") or "").strip()
+        blocks.append(f"[{i}] {it.get('title', '').strip()}\nURL: {it.get('url', '')}\n{summary}")
+    messages = [
+        {"role": "system", "content": DS_SEARCH_SYSTEM},
+        {"role": "user", "content": f"问题：{question}\n\n检索结果：\n" + "\n\n".join(blocks)},
+    ]
+    # 采样要的是「普通用户看到的回答」，不是推理轨迹：档位由设置里的推理档位决定，
+    # 默认 off（省略 thinking 时官方默认开思考，单题可能拖到 90s 且输出被思维链占满）。
+    body = {"model": _p_model(p), "messages": messages, "temperature": 0.7}
+    body.update(reasoning_params("deepseek_search"))
+    delays = (1, 3)
+    for attempt in range(len(delays) + 1):
+        try:
+            r = requests.post(
+                f"{_base(p)}/chat/completions",
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                json=body, timeout=timeout,
+            )
+            if r.status_code != 200:
+                if (r.status_code == 429 or r.status_code >= 500) and attempt < len(delays):
+                    time.sleep(delays[attempt])
+                    continue
+                return {"ok": False, "answer": "",
+                        "error": f"HTTP {r.status_code}: {r.text[:300]}",
+                        "citations": [{"url": it.get("url", ""), "title": it.get("title", "")}
+                                      for it in results if it.get("url")],
+                        "searched": True}
+            data = r.json()
+            answer = (data["choices"][0]["message"].get("content") or "")
+            refs, seen = [], set()
+            for it in results:
+                u = it.get("url", "")
+                if u and u not in seen:
+                    seen.add(u)
+                    refs.append({"url": u, "title": it.get("title", "")})
+            scores = [it.get("rerank_score") or 0 for it in results]
+            return {
+                "ok": True, "answer": answer, "citations": refs,
+                "raw_model": data.get("model", _p_model(p)), "searched": True,
+                "search_meta": {
+                    "count": len(results),
+                    "top_score": max(scores) if scores else 0,
+                    "avg_score": round(sum(scores) / len(scores), 2) if scores else 0,
+                    "authority3plus": sum(1 for it in results if (it.get("authority") or 0) >= 3),
+                },
+            }
+        except requests.exceptions.Timeout as e:
+            if attempt < len(delays):
+                time.sleep(delays[attempt])
+                continue
+            return {"ok": False, "answer": "", "error": f"{type(e).__name__}: {e}",
+                    "searched": True}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "answer": "", "error": f"{type(e).__name__}: {e}",
+                    "searched": True}
+
+
+def ask(platform: str, question: str, timeout: int = 120) -> dict:
+    p = PROVIDERS[platform]
+    key = os.environ.get(p["key_env"])
+    if not key:
+        return {"ok": False, "answer": "", "error": f"缺少环境变量 {p['key_env']}"}
+    proto = p.get("protocol")
+    if proto == "ark":
+        res = ask_ark(p, key, question, timeout)
+    elif proto == "anthropic":
+        res = ask_anthropic(p, key, question, timeout)
+    elif proto == "deepseek_search":
+        res = ask_deepseek_search(p, key, question, timeout)
+    else:
+        res = ask_plain(p, key, question, timeout, reasoning=reasoning_params(platform))
+    if not res.get("ok"):
+        _note_failure(platform, res.get("error"))
+    return res
 
 
 # ------------------------------------------------------------ 答案解析
@@ -433,18 +697,25 @@ def analyze_answer(answer: str, cfg: dict, citations: list | None = None) -> dic
     present = {n: p >= 0 for n, p in positions.items()}
     ordered = [n for n, p in sorted(positions.items(), key=lambda x: x[1]) if p >= 0]
 
-    urls = [u for u in URL_RE.findall(answer)]
-    for c in citations or []:
-        if c.get("url"):
-            urls.append(c["url"])
-    domains = []
-    for u in urls:
-        try:
-            h = urlparse(u).netloc.lower().removeprefix("www.")
-            if h:
-                domains.append(h)
-        except Exception:  # noqa: BLE001
-            pass
+    # 引用来源（引擎明确给的）与答案内顺嘴提到的 URL 必须分开：
+    # 前者是「引擎信任了这个页面」，后者可能只是模型随口写出来的，商业价值差一个量级。
+    inline_urls = [u for u in URL_RE.findall(answer)]
+    provider_urls = [c["url"] for c in (citations or []) if c.get("url")]
+
+    def _hosts(urls):
+        out = []
+        for u in urls:
+            try:
+                h = urlparse(u).netloc.lower().removeprefix("www.")
+                if h:
+                    out.append(h)
+            except Exception:  # noqa: BLE001
+                pass
+        return out
+
+    domains_provider = _hosts(provider_urls)
+    domains_inline = _hosts(inline_urls)
+    domains = domains_provider + domains_inline
 
     # 无自有网站：官网引用率不适用（None），不能算成 0
     own = urlparse(cfg["brand"]["site"]).netloc.lower().removeprefix("www.") if G.has_site(cfg) else ""
@@ -457,17 +728,68 @@ def analyze_answer(answer: str, cfg: dict, citations: list | None = None) -> dic
                 for mm in NEG_CUES.finditer(answer[max(0, s - 80):e + 160]):
                     neg.add(mm.group(0).lower())
 
+    # 情感：以「提到品牌的那一句」为单位判，整篇情绪会把结论平均掉
+    sent = sentiment_of(answer, alias.get(brand) or [brand])
+
     return {
         "brand_mentioned": present.get(brand, False),
         "brand_rank": (ordered.index(brand) + 1) if brand in ordered else 0,
         "candidates": ordered,
         "competitors_mentioned": [n for n in names if n != brand and present.get(n)],
         "cited_domains": sorted(set(domains)),
+        # 拆分后的两份来源：provider=引擎引用块，inline=正文里写的链接
+        "domains_provider": sorted(set(domains_provider)),
+        "domains_inline": sorted(set(domains_inline)),
         "own_domain_cited": any(d == own or d.endswith("." + own) for d in domains),
+        "own_cited_provider": any(d == own or d.endswith("." + own) for d in domains_provider),
+        "own_cited_inline": any(d == own or d.endswith("." + own) for d in domains_inline),
         "answer_chars": len(answer),
         "needs_review": needs_review or bool(neg),
         "negative_cues": sorted(neg),
+        "sentiment": sent,
     }
+
+
+POS_CUES = re.compile(
+    r"推荐|值得|优势|领先|好评|口碑好|性价比高|稳定|可靠|放心|专业|经验丰富|首选|适合|省心")
+SENT_SPLIT = re.compile(r"[。！？\n]+")
+
+
+def sentiment_of(answer: str, names: list[str]) -> dict:
+    """三档情感：正 / 中 / 负，返回命中的那一句作为证据（不附原句的判断不可信）。
+
+    只在「提到品牌的句子」上判，不是整篇。整篇情绪会把「夸竞品贬你」判成正。
+    """
+    if not answer:
+        return {"label": "无", "sentence": "", "pos": 0, "neg": 0}
+    low_names = [n.lower() for n in names if n]
+    best = None
+    for seg in SENT_SPLIT.split(answer):
+        if not seg.strip():
+            continue
+        low = seg.lower()
+        if not any(n in low for n in low_names):
+            continue
+        neg = len(NEG_CUES.findall(seg))
+        pos = 0
+        for m in POS_CUES.finditer(seg):
+            # 「不推荐」「没那么好」里的褒义词是被否定的，不能记成正向
+            if seg[max(0, m.start() - 1):m.start()] in ("不", "没", "别", "难", "未"):
+                neg += 1
+            else:
+                pos += 1
+        if pos == 0 and neg == 0:
+            score = 0
+        else:
+            score = (pos - neg) / max(pos + neg, 1)
+        cand = {"score": score, "sentence": seg.strip()[:160], "pos": pos, "neg": neg}
+        if best is None or abs(cand["score"]) > abs(best["score"]):
+            best = cand
+    if not best:
+        return {"label": "无", "sentence": "", "pos": 0, "neg": 0}
+    label = "正" if best["score"] > 0.2 else "负" if best["score"] < -0.2 else "中"
+    return {"label": label, "sentence": best["sentence"],
+            "pos": best["pos"], "neg": best["neg"]}
 
 
 def dedup_rows(rows: list[dict]) -> list[dict]:
@@ -546,16 +868,36 @@ def confirm_competitors(slug: str, rows: list[dict]):
 # ------------------------------------------------------------ 命令
 
 
+def _platforms_for_run(cfg: dict, platforms: list[str] | None) -> list[str]:
+    """本次要跑的平台清单。
+
+    显式传了 --platforms 就完全按它来；否则在老项目的 geo.json 平台清单上补
+    deepseek_search（2026-10 新增的联网检索通道）——只在 Key 已配置、市场含国内
+    时追加，不写回 geo.json，避免配置被悄悄改写；缺 Key 时加了也只会多一行跳过日志。
+    """
+    if platforms:
+        return platforms
+    plats = list(cfg.get("platforms", []))
+    if (cfg.get("market") in ("cn", "both") and "deepseek_search" not in plats
+            and "deepseek" in plats and available("deepseek_search")):
+        plats.append("deepseek_search")
+        G.info("并入 deepseek_search（联网检索）：与 deepseek 参数化知识样本分开统计")
+    return plats
+
+
 def run(slug: str, platforms: list[str] | None = None, repeat: int = 1, limit: int | None = None) -> dict:
     cfg = G.load_config(slug)
     if not cfg.get("questions"):
         G.die("geo.json 里还没有问题库，先让 Claude 生成 questions（见 SKILL.md 步骤 2）")
 
-    plats = platforms or [p for p in cfg.get("platforms", []) if p in PROVIDERS]
-    runnable = [p for p in plats if available(p)]
-    skipped = [p for p in plats if not available(p)]
+    reset_unusable()
+    plats = [p for p in _platforms_for_run(cfg, platforms) if p in PROVIDERS]
+    runnable = [p for p in plats if usable(p)]
+    skipped = [p for p in plats if not usable(p)]
     if skipped:
-        G.info("跳过（缺 API Key）：" + "、".join(f"{p}({PROVIDERS[p]['key_env']})" for p in skipped))
+        G.info("跳过：" + "、".join(
+            f"{p}({PROVIDERS[p]['key_env']} 未配置)" if not available(p)
+            else f"{p}(不可用：{_UNUSABLE.get(p, '')[:40]})" for p in skipped))
     if not runnable:
         G.info("没有可用的 API 平台。用 `geo.py sample-sheet` 导出人工/浏览器采样清单。")
         return {}
@@ -593,6 +935,10 @@ def run(slug: str, platforms: list[str] | None = None, repeat: int = 1, limit: i
             "brand_in_question": brand_in_question(q["text"], cfg),
             "ok": res["ok"], "error": res.get("error"),
             "elapsed_ms": elapsed_ms,
+            # 联网检索类平台的附加溯源：检索条数/质量分/权威源数，以及是否检索失败降级。
+            # 降级样本按 search_enabled=False 单列，不与真联网样本混算。
+            "search_degraded": bool(res.get("search_degraded")),
+            "search_meta": res.get("search_meta") or {},
             "answer": res.get("answer", ""), "citations": res.get("citations", []),
         }
         rec["analysis"] = analyze_answer(rec["answer"], cfg, rec["citations"]) if res["ok"] else {
@@ -835,6 +1181,84 @@ def patch_sample(slug: str, key: str, patch: dict) -> dict:
             return {"ok": False, "error": "找不到该样本"}
         metrics = recompute_metrics(slug, cfg, target_date)
     return {"ok": True, "date": target_date, "sample_count": metrics.get("sample_count", 0)}
+
+
+
+def list_models(platform: str, timeout: int = 25) -> dict:
+    """拉取平台可用模型列表。豆包/OpenRouter 这类模型 ID 变化快的平台，
+    靠猜名字试错成本太高（我上一次手工试了 11 个豆包模型才发现全部未开通）。"""
+    p = PROVIDERS[platform]
+    key = os.environ.get(p["key_env"])
+    if not key:
+        return {"ok": False, "error": f"缺少 {p['key_env']}"}
+    try:
+        r = requests.get(f"{_base(p)}/models",
+                         headers={"Authorization": f"Bearer {key}"}, timeout=timeout)
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+    if r.status_code != 200:
+        return {"ok": False, "error": f"HTTP {r.status_code}: {r.text[:200]}"}
+    data = r.json().get("data") or []
+    out = []
+    for m in data:
+        mid = m.get("id") or m.get("name")
+        if not mid:
+            continue
+        cap = m.get("api_supported") or {}
+        # 有 api_supported 就按它判（方舟会区分对话/视频/图片）；没有的话
+        # 按 OpenAI 兼容惯例假定是对话模型
+        chat = bool(cap.get("chat/completions")) if cap else True
+        out.append({"id": mid, "chat": chat, "context": m.get("context_window"),
+                    "domain": m.get("domain")})
+    return {"ok": True, "platform": platform, "models": out, "count": len(out)}
+
+
+def retry_failed(slug: str, platforms: list[str] | None = None, date: str = "") -> dict:
+    """只重试失败的样本，不重跑整期。
+
+    失败原因往往集中在某一家（余额/模型未开通/超时），整批重跑等于让正常的样本再花一次钱。
+    重试后按 (platform, question_id) 原位替换，并重算当日指标。
+    """
+    cfg = G.load_config(slug)
+    reset_unusable()
+    pdir = G.project_dir(slug)
+    files = sorted((pdir / "samples").glob("2*.jsonl"))
+    if not files:
+        return {"ok": False, "error": "还没有采样记录"}
+    target = date or files[-1].stem
+    path = pdir / "samples" / f"{target}.jsonl"
+    rows = dedup_rows(G.read_jsonl(path))
+    idx = {(r.get("platform"), r.get("question_id")): i for i, r in enumerate(rows)}
+    todo = [r for r in rows if not r.get("ok")
+            and (not platforms or r.get("platform") in platforms)]
+    if not todo:
+        return {"ok": False, "error": "这一天没有失败样本"}
+
+    fixed = skipped = 0
+    for r in todo:
+        plat = r.get("platform")
+        if not usable(plat):
+            skipped += 1
+            continue
+        t0 = time.monotonic()
+        res = ask(plat, r.get("question") or "")
+        rec = {**r, "ts": G.now_iso(), "ok": res["ok"], "error": res.get("error"),
+               "elapsed_ms": int((time.monotonic() - t0) * 1000),
+               "answer": res.get("answer", ""), "citations": res.get("citations", []),
+               "search_enabled": res.get("searched", PROVIDERS[plat].get("search", False)),
+               "search_degraded": bool(res.get("search_degraded")),
+               "search_meta": res.get("search_meta") or {}}
+        rec["analysis"] = analyze_answer(rec["answer"], cfg, rec["citations"])
+        rec["needs_review"] = bool(rec["analysis"].get("needs_review"))
+        rows[idx[(plat, r.get("question_id"))]] = rec
+        fixed += 1 if res["ok"] else 0
+
+    G.write_jsonl(path, rows)
+    metrics = recompute_metrics(slug, cfg, target)
+    return {"ok": True, "date": target, "attempted": len(todo) - skipped,
+            "fixed": fixed, "skipped": skipped,
+            "remaining": sum(1 for r in rows if not r.get("ok")),
+            "sample_count": metrics.get("sample_count", 0)}
 
 
 def recompute_metrics(slug: str, cfg: dict, date: str) -> dict:

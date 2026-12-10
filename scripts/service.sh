@@ -16,7 +16,13 @@ LABEL="cc.geolook.dashboard"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG="$HOME/Library/Logs/geolook-dashboard.log"
-PY="$(command -v python3)"
+# 优先用项目内 venv：依赖装在 .venv 里时，系统 python3 往往没有 bs4/lxml，
+# LaunchAgent 一起来就 ModuleNotFoundError 然后被 KeepAlive 无限重启。
+if [ -x "$ROOT/.venv/bin/python" ]; then
+  PY="$ROOT/.venv/bin/python"
+else
+  PY="$(command -v python3)"
+fi
 UID_N="$(id -u)"
 
 case "${1:-}" in
@@ -52,7 +58,18 @@ EOF
       echo "  http://127.0.0.1:8765 · 登录自启 · 崩溃自动拉起 · 日志 $LOG"
       echo "  关闭 Claude / 终端都不影响；卸载：./service.sh uninstall"
     else
-      echo "✗ 服务未响应，查看日志：tail -50 $LOG"; exit 1
+      echo "✗ 服务未响应，查看日志：tail -50 $LOG"
+      # 日志为空 + 进程在跑却不监听端口，几乎都是 macOS 隐私保护：
+      # launchd 拉起的进程读不了「桌面 / 文稿 / 下载」目录，open() 会一直阻塞。
+      echo ""
+      echo "  若日志为空、进程存在但端口不通，是 macOS 权限拦截（项目放在桌面目录时必现）。"
+      echo "  两种解法："
+      echo "    1) 常驻：系统设置 → 隐私与安全性 → 完全磁盘访问权限 → 点 + 添加"
+      echo "       $PY"
+      echo "       （或整个 $(dirname "$PY") 目录），然后重新执行本脚本 install"
+      echo "    2) 临时演示：直接在终端跑 $PY $ROOT/scripts/geo.py ui"
+      echo "       终端进程已有桌面访问权限，不受此限（关掉终端即停止）"
+      exit 1
     fi ;;
 
   uninstall)

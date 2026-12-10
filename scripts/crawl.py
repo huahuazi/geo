@@ -245,8 +245,23 @@ def _crawl_failure_hint(pages: list[dict]) -> str:
                      "Fight、宝塔/安全狗防火墙等）。把抓取机 IP 加白名单，或临时放行工具 UA。"
                      "注意：这套规则很可能同样拦住 AI 引擎的抓取器——这本身就是要修的 GEO 问题")
     elif "SSLError" in errors:
-        lines.append("→ TLS 证书链问题：浏览器会自动补中间证书，Python 不会。"
-                     "用 https://www.ssllabs.com/ssltest/ 检查并补齐中间证书（Chain issues）")
+        # 同样是 SSLError，处理方式完全不同的四种情况，别都推给「补中间证书」：
+        # 过期要续期、链缺失要补链、域名不匹配要换证书、自签要换正式证书。
+        blob = " ".join((p.get("error") or "") for p in pages)[:4000].lower()
+        if "has expired" in blob or "certificate expired" in blob:
+            lines.append("→ TLS 证书已过期：站点证书过了 notAfter，浏览器会弹「不安全」，"
+                         "AI 爬虫同样直接拒绝连接——这段时间做内容优化没有任何意义。"
+                         "先到签发商处续期（或换 Let's Encrypt），续完再重跑整期")
+        elif ("unable to get local issuer" in blob or "unable to get issuer" in blob
+              or "self signed" in blob or "self-signed" in blob):
+            lines.append("→ TLS 证书链不完整或自签：浏览器会自动补中间证书，Python 不会。"
+                         "用 https://www.ssllabs.com/ssltest/ 检查 Chain issues 并补齐中间证书")
+        elif "hostname mismatch" in blob or "doesn't match" in blob or "not valid for" in blob:
+            lines.append("→ TLS 证书域名不匹配：证书签给了别的域名（常见于泛域名配错或 CDN 回源域名），"
+                         "换一张覆盖当前域名的证书")
+        else:
+            lines.append("→ TLS 握手失败：先确认证书有效期与链完整性"
+                         "（openssl s_client -connect 域名:443 | openssl x509 -noout -dates）")
     elif "ConnectionError" in errors or "ConnectTimeout" in errors or "ReadTimeout" in errors:
         lines.append("→ 网络层不通：确认抓取机能解析该域名（DNS）、目标站是否只对特定地区开放、"
                      "防火墙是否放行出站 443")

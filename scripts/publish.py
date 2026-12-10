@@ -75,8 +75,83 @@ def missing_env(code: str) -> list[str]:
     return [e for e in PUBLISHERS[code]["env"] if not os.environ.get(e)]
 
 
+# content/ 里不是「成稿」的保留文件：品牌事实库（全站口径来源）与推导底座材料。
+# 发布、导出、待发布清单都要跳过它们，否则事实库会被当成文章发出去。
+NON_ARTICLE = {"facts.md", "materials.md"}
+
+
 def _cfg(slug: str, code: str) -> dict:
     return (G.load_config(slug).get("publishing") or {}).get(code) or {}
+
+
+# ---------------------------------------------------------------- 发布状态机
+# 一条发布记录的四个状态。为什么要状态机：桥接渠道「导出分发包」和「平台上真的
+# 发出去了」是两件事，只用 ok 布尔会把导出算成发布，验收环节直接失真。
+#   exported  已导出成分发包，还没进任何平台
+#   draft     已在平台侧建成草稿（公众号/WordPress/Wechatsync 都是这一档）
+#   published 人确认对外可见了
+#   failed    失败
+STATES = ("exported", "draft", "published", "failed")
+# 只建草稿的原生渠道：成功 ≠ 上线，需要人回后台点发布
+_DRAFT_ONLY = {"wordpress", "wechat_draft"}
+_MUTABLE = ("exported", "draft", "failed")  # upsert 时可覆盖的状态
+
+
+def status_of(rec: dict) -> str:
+    """老记录（只有 ok 没有 status）按渠道语义补状态，不误判成已发布。"""
+    s = rec.get("status")
+    if s in STATES:
+        return s
+    if not rec.get("ok"):
+        return "failed"
+    return "draft" if rec.get("platform") in _DRAFT_ONLY else "published"
+
+
+def _platform_label(code: str) -> str:
+    """渠道代码 → 显示名。原生渠道查 PUBLISHERS，外挂渠道查桥接注册表。
+    延迟导入 bridge_publish：它在模块级 import publish，这里只能在函数里引。"""
+    spec = PUBLISHERS.get(code)
+    if spec:
+        return spec["name"]
+    try:
+        import bridge_publish
+        return (bridge_publish.BRIDGE.get(code) or {}).get("name", code)
+    except Exception:  # noqa: BLE001
+        return code
+
+
+def set_status(slug: str, rel: str, code: str, status: str, note: str = "",
+               url: str = "", platform_name: str = "", title: str = "",
+               upsert: bool = False) -> dict:
+    """写一条状态记录。upsert=True 时覆盖同一 (path, platform) 的可变状态记录，
+    避免每次导出/重推都在 publish.json 里堆一条重复行。"""
+    if status not in STATES:
+        raise ValueError(f"未知状态 {status!r}，只允许 {STATES}")
+    with G.project_lock(slug):
+        rows = records(slug)
+        entry = {
+            "at": G.now_iso(), "updated_at": G.now_iso(),
+            "platform": code,
+            "platform_name": platform_name or _platform_label(code),
+            "path": rel, "title": title, "ok": status in ("published", "draft"),
+            "status": status, "url": url, "note": note, "error": "",
+            "bridge": code not in PUBLISHERS,
+        }
+        if upsert:
+            for i in range(len(rows) - 1, -1, -1):
+                r = rows[i]
+                if (r.get("path") == rel and r.get("platform") == code
+                        and status_of(r) in _MUTABLE):
+                    entry["at"] = r.get("at") or entry["at"]
+                    entry["title"] = title or r.get("title", "")
+                    rows[i] = entry
+                    break
+            else:
+                rows.append(entry)
+        else:
+            rows.append(entry)
+        G.write_json(G.project_dir(slug) / "publish.json", rows[-200:])
+    return entry
 
 
 # ---------------------------------------------------------------- markdown → html
@@ -90,6 +165,10 @@ def md2html(md: str) -> str:
     def inline(s):
         s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+        # 图片先于链接处理：![alt](src) 被链接正则先吃到的话只剩一个 <a>，
+        # 小红书/抖音图文这类「必须有配图」的渠道会直接发不出去。
+        s = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)",
+                   r'<img src="\2" alt="\1" style="max-width:100%;height:auto">', s)
         s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', s)
         return s
 
@@ -342,10 +421,14 @@ def publish(slug: str, code: str, rel: str, title: str = "") -> dict:
     cfg = dict(_cfg(slug, code))
     cfg["_records"] = records(slug)
     res = _IMPL[code](cfg, text, title, fname)
-    entry = {"at": G.now_iso(), "platform": code, "platform_name": PUBLISHERS[code]["name"],
-             "path": rel, "title": title, "ok": res.get("ok", False),
+    ok = bool(res.get("ok"))
+    entry = {"at": G.now_iso(), "updated_at": G.now_iso(),
+             "platform": code, "platform_name": PUBLISHERS[code]["name"],
+             "path": rel, "title": title, "ok": ok,
+             # 成功的原生渠道也分两档：只建草稿的（公众号/WordPress）还没上线
+             "status": ("draft" if code in _DRAFT_ONLY else "published") if ok else "failed",
              "url": res.get("url", ""), "note": res.get("note", ""),
-             "error": res.get("error", "")}
+             "error": res.get("error", ""), "bridge": False}
     rows = records(slug)
     rows.append(entry)
     G.write_json(G.project_dir(slug) / "publish.json", rows[-200:])
